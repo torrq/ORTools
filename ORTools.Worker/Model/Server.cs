@@ -32,20 +32,23 @@ internal static class Server
             try
             {
                 var clients = new List<ClientDTO>();
-                var mem = Model.MemoryAddresses.Current;
-                
-                string serverName = AppConfig.IsHighRate ? "OSRO" : "OsRO Midrate";
-                string serverDesc = AppConfig.IsHighRate ? "OsRO Highrate" : "OsRO Midrate";
-                
-                clients.Add(new ClientDTO(
-                    serverName, 
-                    serverDesc,
-                    mem.HPBaseAddress.ToString("X8"), 
-                    mem.NameAddress.ToString("X8"), 
-                    mem.MapAddress.ToString("X8"), 
-                    mem.JobAddress.ToString("X8"), 
-                    mem.OnlineAddress.ToString("X8")
-                ));
+
+                void AddServer(Model.MemoryAddresses mem, string serverName, string serverDesc, int serverMode)
+                {
+                    clients.Add(new ClientDTO(
+                        serverName,
+                        serverDesc,
+                        mem.HPBaseAddress.ToString("X8"),
+                        mem.NameAddress.ToString("X8"),
+                        mem.MapAddress.ToString("X8"),
+                        mem.JobAddress.ToString("X8"),
+                        mem.OnlineAddress.ToString("X8"),
+                        serverMode
+                    ));
+                }
+
+                AddServer(Model.MemoryAddresses.HighRate, "OSRO", "OsRO Highrate", 1);
+                AddServer(Model.MemoryAddresses.MidRate, "OsRO Midrate", "OsRO Midrate", 0);
                 return clients;
             }
         catch (Exception ex)

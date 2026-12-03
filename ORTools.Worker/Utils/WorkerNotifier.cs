@@ -24,6 +24,12 @@ public static class WorkerNotifier
     /// </summary>
     public static Func<bool>? IsActive { get; set; }
 
+    /// <summary>
+    /// True while an editable (non-readonly) TextBox inside the OSRO Tools UI holds keyboard focus,
+    /// so global toggle and profile-switch hotkeys do not fire mid-typing.
+    /// </summary>
+    public static volatile bool IsUiTextBoxFocused;
+
     public static void RequestTurnOff(string reason)
     {
         if (IsActive != null && !IsActive()) return;

@@ -33,7 +33,12 @@ These options are tied to your currently active profile.
 * **Town / Safe Maps:** Add or remove map names where **Pause In Town** stops automation. Click **+ Current** to add the map your character is standing on, or **Reset to Default** to restore the standard town list.
 * **Debug View Controls:** Under developer settings, you can adjust **Debug View Height**, **Debug View Font Size**, or click **Reset to Default**.
 
-## 5. Tips
+## 5. Updates Settings
+* **Check for updates on startup:** Automatically checks GitHub for a newer version when OSRO Tools opens.
+* **Include beta releases:** Opt in to receive pre-release beta builds in addition to stable releases.
+* **Check for Updates:** Manually checks GitHub right away. If a newer version is found, the update window displays the release notes, lets you click **Skip this version** for startup alerts, or click **Update & Restart** (which verifies the download's SHA-256 checksum before installing).
+
+## 6. Tips
 * If you want to check your active buffs for troubleshooting, open the **Status Logger** tab to see raw status data.
 
 ![Screenshot of the Settings tab showing the sidebar menu and interface options](../images/settings-interface.png)

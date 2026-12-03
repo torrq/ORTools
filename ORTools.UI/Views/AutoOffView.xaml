@@ -174,7 +174,7 @@
                 </StackPanel>
             </GroupBox>
 
-            <GroupBox Grid.Row="2" Padding="8,6">
+            <GroupBox Grid.Row="2" Padding="10,8">
                 <GroupBox.Header>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE530;" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -182,32 +182,32 @@
                     </StackPanel>
                 </GroupBox.Header>
                 <StackPanel TextElement.FontSize="13" VerticalAlignment="Center">
-                    <CheckBox Content="{DynamicResource S.AutoOff.EnableOverweight}" IsChecked="{Binding AutoOffOverweight}" Foreground="{DynamicResource AppTextBrush}" Margin="0,0,0,8" HorizontalAlignment="Center" Cursor="Hand" />
-                    
-                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding AutoOffOverweight}" HorizontalAlignment="Center" RenderTransformOrigin="0.122,0.507">
-                        <RadioButton Content="50%" IsChecked="{Binding AutoOffOverweightMode, Converter={StaticResource EqualityToBooleanConverter}, ConverterParameter=50}" Foreground="{DynamicResource AppTextBrush}" Margin="0,0,16,0" VerticalAlignment="Center" VerticalContentAlignment="Center" Cursor="Hand">
-                            <RadioButton.ContentTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Image Source="pack://application:,,,/Assets/Icons/AutoOff/weight50.png" Stretch="None" Margin="0,0,6,0" 
-                                               RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True" />
-                                        <TextBlock Text="50%" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </RadioButton.ContentTemplate>
-                        </RadioButton>
-                        <RadioButton Content="90%" IsChecked="{Binding AutoOffOverweightMode, Converter={StaticResource EqualityToBooleanConverter}, ConverterParameter=90}" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" VerticalContentAlignment="Center" Cursor="Hand">
-                            <RadioButton.ContentTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Image Source="pack://application:,,,/Assets/Icons/AutoOff/weight90.png" Stretch="None" Margin="0,0,6,0" 
-                                               RenderOptions.BitmapScalingMode="NearestNeighbor" SnapsToDevicePixels="True" />
-                                        <TextBlock Text="90%" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </RadioButton.ContentTemplate>
-                        </RadioButton>
-                    </StackPanel>
+                    <CheckBox Content="{DynamicResource S.AutoOff.EnableOverweight}" IsChecked="{Binding AutoOffOverweight}" Foreground="{DynamicResource AppTextBrush}" Margin="0,0,0,10" HorizontalAlignment="Left" Cursor="Hand" />
+
+                    <Grid IsEnabled="{Binding AutoOffOverweight}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="4" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Slider Grid.Column="0"
+                                Minimum="50" Maximum="90"
+                                IsSnapToTickEnabled="True" TickFrequency="1"
+                                Value="{Binding AutoOffOverweightMode, Delay=150, Mode=TwoWay}"
+                                VerticalAlignment="Center" Cursor="Hand" />
+
+                        <TextBox Grid.Column="2"
+                                 Style="{StaticResource NumericTextBoxStyle}"
+                                 Width="44" Height="24"
+                                 Text="{Binding AutoOffOverweightMode, UpdateSourceTrigger=LostFocus}"
+                                 VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Column="4" Text="%" Foreground="{DynamicResource AppSubtleBrush}"
+                                   FontSize="12.5" VerticalAlignment="Center" />
+                    </Grid>
                 </StackPanel>
             </GroupBox>
 

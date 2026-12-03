@@ -27,6 +27,7 @@ public sealed class WorkerCore : IDisposable
     {
         ConfigGlobal.Initialize();
         Server.Initialize();
+        ProfileSingleton.EnsureProfileFoldersExist();
         ClientListSingleton.StartCleanupMonitor();
 
         // Load server configs into ClientListSingleton
@@ -42,11 +43,19 @@ public sealed class WorkerCore : IDisposable
         
         try
         {
+            var initialTag = ProfileSingleton.GetProfileTag(lastProfile);
+            if (initialTag != ProfileServerTag.Unsorted)
+                AppConfig.ServerMode = initialTag == ProfileServerTag.HR ? 1 : 0;
+
             ProfileSingleton.Load(lastProfile);
             _currentProfileName = lastProfile;
         }
         catch
         {
+            var defaultTag = ProfileSingleton.GetProfileTag("Default");
+            if (defaultTag != ProfileServerTag.Unsorted)
+                AppConfig.ServerMode = defaultTag == ProfileServerTag.HR ? 1 : 0;
+
             ProfileSingleton.Load("Default");
             _currentProfileName = "Default";
         }
@@ -157,6 +166,7 @@ public sealed class WorkerCore : IDisposable
         _autoOff.Dispose();
         _statePublisher.CharacterChanged -= OnCharacterChanged;
         _statePublisher.Stop();
+        SessionStats.NotifyTurnOff();
         ClientListSingleton.StopCleanupMonitor();
         _stateLock.Dispose();
     }
@@ -184,10 +194,22 @@ public sealed class WorkerCore : IDisposable
         try
         {
             if (_isOn) return;
+            if (ProfileSingleton.GetProfileTag(_currentProfileName) == ProfileServerTag.Unsorted)
+            {
+                await BroadcastAsync(new UnsortedProfilePromptUpdate(_currentProfileName));
+                return;
+            }
             var client = ClientSingleton.GetClient();
             if (client == null || client.Process == null || client.Process.HasExited)
             {
                 await BroadcastAsync(new ErrorUpdate("Client is disconnected or has exited.")); return;
+            }
+            var currentTag = ProfileSingleton.GetProfileTag(_currentProfileName);
+            if (currentTag != ProfileServerTag.Unsorted && (currentTag == ProfileServerTag.HR ? 1 : 0) != client.ClientServerMode)
+            {
+                string clientType = client.ClientServerMode == 1 ? "HR" : "MR";
+                await BroadcastAsync(new ErrorUpdate($"Profile '{_currentProfileName}' ({currentTag}) does not match the connected {clientType} client."));
+                return;
             }
             _isOn = true;
             var p = ProfileSingleton.GetCurrent();
@@ -197,6 +219,7 @@ public sealed class WorkerCore : IDisposable
             if (!_isOn || client.Process == null || client.Process.HasExited)
             {
                 _isOn = false;
+            SessionStats.NotifyTurnOff();
                 p.StopAll();
                 _autoOff.StopOverweightMonitor();
                 await BroadcastAsync(new AppStateUpdate(IsOn: false, ToggleKey: p.UserPreferences.ToggleStateKey, AppTitle: GetAppTitle(), ServerMode: AppConfig.ServerMode));
@@ -204,6 +227,7 @@ public sealed class WorkerCore : IDisposable
             }
 
             p.StartAll();
+            SessionStats.NotifyTurnOn();
             
             var prefs = p.UserPreferences;
             if (prefs.StartAutoOffTimerOnEnable && (!_autoOff.IsTimerRunning || _autoOff.IsPaused))
@@ -249,6 +273,7 @@ public sealed class WorkerCore : IDisposable
         {
             if (!_isOn) return;
             _isOn = false;
+            SessionStats.NotifyTurnOff();
             
             var p = ProfileSingleton.GetCurrent();
             try
@@ -354,8 +379,26 @@ public sealed class WorkerCore : IDisposable
 
             ClientSingleton.SetClient(client);
             ClientListSingleton.AddClient(client);
+
+            bool modeChanged = AppConfig.ServerMode != client.ClientServerMode;
+            if (modeChanged)
+            {
+                AppConfig.ServerMode = client.ClientServerMode;
+            }
+
             await BroadcastAsync(new ClientStateUpdate(Connected: true, ProcessName: processName));
-            DebugLogger.Info($"[WorkerCore] Client connected: {processName}");
+
+            if (modeChanged)
+            {
+                await BroadcastAsync(new AppStateUpdate(
+                    IsOn: _isOn,
+                    ToggleKey: ProfileSingleton.GetCurrent().UserPreferences.ToggleStateKey,
+                    AppTitle: GetAppTitle(),
+                    ServerMode: AppConfig.ServerMode));
+                await PushAllConfigs();
+            }
+
+            DebugLogger.Info($"[WorkerCore] Client connected: {processName} ({(client.ClientServerMode == 1 ? "HR" : "MR")})");
         }
         catch (Exception ex) { await BroadcastAsync(new ErrorUpdate($"Connect failed: {ex.Message}")); }
     }
@@ -390,6 +433,14 @@ public sealed class WorkerCore : IDisposable
             string? target = available.FirstOrDefault(p => string.Equals(p, match.Value, StringComparison.OrdinalIgnoreCase));
             if (target == null) return;
 
+            var connectedClient = ClientSingleton.GetClient();
+            if (connectedClient != null)
+            {
+                var targetTag = ProfileSingleton.GetProfileTag(target);
+                if (targetTag != ProfileServerTag.Unsorted && (targetTag == ProfileServerTag.HR ? 1 : 0) != connectedClient.ClientServerMode)
+                    return;
+            }
+
             DebugLogger.Info($"[WorkerCore] Auto-switching profile for '{characterName}' -> '{target}'");
             _ = HandleCommandAsync(new SwitchProfileCommand(target, PreserveActiveState: true));
         }
@@ -402,7 +453,11 @@ public sealed class WorkerCore : IDisposable
     private ProfileListUpdate BuildProfileListUpdate()
     {
         var cfg = ConfigGlobal.GetConfig();
-        var profiles = Profile.ListAll();
+        var profileTags = Profile.ListAllWithTags();
+        var profiles = profileTags.Keys
+            .OrderBy(p => p == "Default" ? 0 : 1)
+            .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var linked = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         if (cfg.CharacterProfileMap != null)
@@ -422,7 +477,14 @@ public sealed class WorkerCore : IDisposable
             ? new Dictionary<string, string>(cfg.ProfileHotkeys, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        return new ProfileListUpdate(profiles, _currentProfileName, linked, hotkeys, cfg.AutoSwitchProfileByChar);
+        var meta = cfg.ProfileMeta != null
+            ? new Dictionary<string, ProfileMeta>(cfg.ProfileMeta, StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, ProfileMeta>(StringComparer.OrdinalIgnoreCase);
+
+        return new ProfileListUpdate(
+            profiles, _currentProfileName, linked, hotkeys, cfg.AutoSwitchProfileByChar, meta,
+            profileTags, cfg.ProfilesHrCollapsed, cfg.ProfilesMrCollapsed, cfg.ProfilesUnsortedCollapsed,
+            cfg.LastCreatedProfileTag);
     }
 
     public async Task HandleSwitchProfile(string profileName, bool preserveActiveState = false)
@@ -431,8 +493,28 @@ public sealed class WorkerCore : IDisposable
         if (_isOn) await HandleTurnOff();
         try
         {
-            ProfileSingleton.Create(profileName);
-            ProfileSingleton.Load(profileName);
+            string requestedSafe = ProfileSingleton.SanitizeProfileName(profileName);
+            var tag = ProfileSingleton.GetProfileTag(requestedSafe);
+            if (tag == ProfileServerTag.Unsorted)
+            {
+                await BroadcastAsync(BuildProfileListUpdate());
+                await BroadcastAsync(new UnsortedProfilePromptUpdate(requestedSafe));
+                return;
+            }
+
+            var connectedClient = ClientSingleton.GetClient();
+            if (connectedClient != null && (tag == ProfileServerTag.HR ? 1 : 0) != connectedClient.ClientServerMode)
+            {
+                string clientType = connectedClient.ClientServerMode == 1 ? "HR" : "MR";
+                await BroadcastAsync(BuildProfileListUpdate());
+                await BroadcastAsync(new ErrorUpdate($"Cannot load {tag} profile '{requestedSafe}' while connected to an {clientType} client."));
+                return;
+            }
+
+            AppConfig.ServerMode = tag == ProfileServerTag.HR ? 1 : 0;
+
+            ProfileSingleton.Create(requestedSafe);
+            ProfileSingleton.Load(requestedSafe);
             string safeName = ProfileSingleton.GetCurrent().Name;
             HookSkillSpammerEvents();
             _autoOff.LoadFromProfile();
@@ -443,7 +525,7 @@ public sealed class WorkerCore : IDisposable
             await BroadcastAsync(BuildProfileListUpdate());
             await BroadcastAsync(new AppStateUpdate(IsOn: _isOn, ToggleKey: ProfileSingleton.GetCurrent().UserPreferences.ToggleStateKey, AppTitle: GetAppTitle(), ServerMode: AppConfig.ServerMode));
             await PushAllConfigs();
-            DebugLogger.Info($"[WorkerCore] Profile: {safeName}");
+            DebugLogger.Info($"[WorkerCore] Profile: {safeName} ({tag})");
 
             if (preserveActiveState && wasOn)
             {
@@ -456,11 +538,110 @@ public sealed class WorkerCore : IDisposable
         }
     }
 
-    public async Task HandleCreateProfile(string profileName)
+    public async Task HandleTagProfile(string profileName, ProfileServerTag tag, bool switchToAfter = false)
     {
         try
         {
-            ProfileSingleton.Create(profileName);
+            string safeName = ProfileSingleton.SanitizeProfileName(profileName);
+            ProfileSingleton.TagProfile(safeName, tag);
+
+            if (switchToAfter || string.Equals(safeName, _currentProfileName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (tag != ProfileServerTag.Unsorted)
+                {
+                    await HandleSwitchProfile(safeName);
+                    return;
+                }
+            }
+
+            await BroadcastAsync(BuildProfileListUpdate());
+            DebugLogger.Info($"[WorkerCore] Tagged profile '{safeName}' as {tag}");
+        }
+        catch (Exception ex)
+        {
+            await BroadcastAsync(new ErrorUpdate($"Failed to tag profile '{profileName}': {ex.Message}"));
+        }
+    }
+
+    public async Task HandleSetProfileGroupCollapsed(ProfileServerTag group, bool isCollapsed)
+    {
+        try
+        {
+            var cfg = ConfigGlobal.GetConfig();
+            switch (group)
+            {
+                case ProfileServerTag.HR:
+                    cfg.ProfilesHrCollapsed = isCollapsed;
+                    break;
+                case ProfileServerTag.MR:
+                    cfg.ProfilesMrCollapsed = isCollapsed;
+                    break;
+                case ProfileServerTag.Unsorted:
+                    cfg.ProfilesUnsortedCollapsed = isCollapsed;
+                    break;
+            }
+            ConfigGlobal.SaveConfig();
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Error(ex, "HandleSetProfileGroupCollapsed failed");
+        }
+        await Task.CompletedTask;
+    }
+
+    public async Task HandleTagAllUnsorted(ProfileServerTag tag)
+    {
+        try
+        {
+            if (tag == ProfileServerTag.Unsorted) return;
+            bool activeWasUnsorted = ProfileSingleton.GetProfileTag(_currentProfileName) == ProfileServerTag.Unsorted;
+            int moved = ProfileSingleton.TagAllUnsorted(tag);
+
+            if (activeWasUnsorted)
+            {
+                await HandleSwitchProfile(_currentProfileName);
+            }
+            else
+            {
+                await BroadcastAsync(BuildProfileListUpdate());
+            }
+
+            DebugLogger.Info($"[WorkerCore] Moved {moved} unsorted profile(s) to {tag}");
+        }
+        catch (Exception ex)
+        {
+            await BroadcastAsync(new ErrorUpdate($"Failed to move unsorted profiles: {ex.Message}"));
+        }
+    }
+
+    public async Task HandleSetSuppressBulkTagPrompt(bool suppress)
+    {
+        try
+        {
+            var cfg = ConfigGlobal.GetConfig();
+            cfg.SuppressBulkTagPrompt = suppress;
+            ConfigGlobal.SaveConfig();
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Error(ex, "HandleSetSuppressBulkTagPrompt failed");
+        }
+        await Task.CompletedTask;
+    }
+
+    public async Task HandleCreateProfile(string profileName, ProfileServerTag tag = ProfileServerTag.Unsorted)
+    {
+        try
+        {
+            if (tag == ProfileServerTag.Unsorted)
+                ProfileSingleton.Create(profileName);
+            else
+            {
+                ProfileSingleton.Create(profileName, tag);
+                var cfg = ConfigGlobal.GetConfig();
+                cfg.LastCreatedProfileTag = tag;
+                ConfigGlobal.SaveConfig();
+            }
             await HandleSwitchProfile(profileName);
         }
         catch (Exception ex)
@@ -469,11 +650,11 @@ public sealed class WorkerCore : IDisposable
         }
     }
 
-    public async Task HandleCopyProfile(string sourceProfile, string newProfileName)
+    public async Task HandleCopyProfile(string sourceProfile, string newProfileName, ProfileServerTag tag = ProfileServerTag.Unsorted)
     {
         try
         {
-            ProfileSingleton.Copy(sourceProfile, newProfileName);
+            ProfileSingleton.Copy(sourceProfile, newProfileName, tag);
             await BroadcastAsync(BuildProfileListUpdate());
         }
         catch (Exception ex)
@@ -510,6 +691,16 @@ public sealed class WorkerCore : IDisposable
                 {
                     cfg.ProfileHotkeys.Remove(oldHk.Key);
                     cfg.ProfileHotkeys[safeNew] = oldHk.Value;
+                    cfgChanged = true;
+                }
+            }
+            if (cfg.ProfileMeta != null)
+            {
+                var oldMeta = cfg.ProfileMeta.FirstOrDefault(kvp => string.Equals(kvp.Key, safeOld, StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(oldMeta.Key))
+                {
+                    cfg.ProfileMeta.Remove(oldMeta.Key);
+                    cfg.ProfileMeta[safeNew] = oldMeta.Value;
                     cfgChanged = true;
                 }
             }
@@ -559,6 +750,15 @@ public sealed class WorkerCore : IDisposable
                 if (!string.IsNullOrEmpty(oldHk.Key))
                 {
                     cfg.ProfileHotkeys.Remove(oldHk.Key);
+                    cfgChanged = true;
+                }
+            }
+            if (cfg.ProfileMeta != null)
+            {
+                var oldMeta = cfg.ProfileMeta.FirstOrDefault(kvp => string.Equals(kvp.Key, profileName, StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(oldMeta.Key))
+                {
+                    cfg.ProfileMeta.Remove(oldMeta.Key);
                     cfgChanged = true;
                 }
             }
@@ -656,11 +856,58 @@ public sealed class WorkerCore : IDisposable
         await BroadcastAsync(BuildProfileListUpdate());
     }
 
+    public async Task HandleSetProfileMeta(string profileName, string note, string color)
+    {
+        if (string.IsNullOrWhiteSpace(profileName)) return;
+        string safeName = ProfileSingleton.SanitizeProfileName(profileName);
+        string cleanNote = (note ?? "").Trim();
+        if (cleanNote.Length > 80) cleanNote = cleanNote[..80];
+
+        string cleanColor = (color ?? "").Trim();
+        if (!string.IsNullOrEmpty(cleanColor) &&
+            !(cleanColor.Length == 7 && cleanColor[0] == '#' &&
+              cleanColor.Skip(1).All(c => Uri.IsHexDigit(c))))
+        {
+            cleanColor = "";
+        }
+
+        var cfg = ConfigGlobal.GetConfig();
+        cfg.ProfileMeta ??= new Dictionary<string, ProfileMeta>(StringComparer.OrdinalIgnoreCase);
+
+        var existingKey = cfg.ProfileMeta.Keys.FirstOrDefault(k => string.Equals(k, safeName, StringComparison.OrdinalIgnoreCase));
+        if (existingKey != null && !string.Equals(existingKey, safeName, StringComparison.Ordinal))
+            cfg.ProfileMeta.Remove(existingKey);
+
+        if (string.IsNullOrEmpty(cleanNote) && string.IsNullOrEmpty(cleanColor))
+            cfg.ProfileMeta.Remove(safeName);
+        else
+            cfg.ProfileMeta[safeName] = new ProfileMeta(cleanNote, cleanColor);
+
+        ConfigGlobal.SaveConfig();
+        await BroadcastAsync(BuildProfileListUpdate());
+    }
+
+    public async Task HandleSetUpdatePrefs(UpdateChannel channel, string skippedVersion)
+    {
+        var cfg = ConfigGlobal.GetConfig();
+        cfg.UpdateChannel = channel;
+        cfg.SkippedUpdateVersion = (skippedVersion ?? "").Trim();
+        ConfigGlobal.SaveConfig();
+        await BroadcastAsync(BuildGlobalConfigUpdate());
+    }
+
+    public async Task HandleResetSessionStats()
+    {
+        SessionStats.Reset();
+        await BroadcastAsync(SessionStats.BuildUpdate());
+    }
+
     public async Task HandleImportProfiles(List<string> filePaths)
     {
         if (filePaths == null || filePaths.Count == 0) return;
 
         string? lastImported = null;
+        int importedCount = 0;
         var errors = new List<string>();
 
         foreach (var path in filePaths)
@@ -668,6 +915,7 @@ public sealed class WorkerCore : IDisposable
             try
             {
                 lastImported = ProfileSingleton.Import(path);
+                importedCount++;
                 DebugLogger.Info($"[WorkerCore] Imported profile '{lastImported}' from {path}");
             }
             catch (Exception ex)
@@ -679,6 +927,11 @@ public sealed class WorkerCore : IDisposable
         if (lastImported != null)
         {
             await HandleSwitchProfile(lastImported);
+            await BroadcastAsync(new NotificationUpdate(
+                importedCount == 1
+                    ? $"Imported profile '{lastImported}'."
+                    : $"Imported {importedCount} profiles.",
+                "Info"));
         }
 
         if (errors.Count > 0)
@@ -693,6 +946,7 @@ public sealed class WorkerCore : IDisposable
         {
             ProfileSingleton.Export(profileName, destinationPath);
             DebugLogger.Info($"[WorkerCore] Exported profile '{profileName}' to {destinationPath}");
+            await BroadcastAsync(new NotificationUpdate($"Exported profile '{profileName}'.", "Info"));
         }
         catch (Exception ex)
         {
@@ -1124,7 +1378,7 @@ public sealed class WorkerCore : IDisposable
     {
         var prefs = ProfileSingleton.GetCurrent().UserPreferences;
         prefs.AutoOffOverweight = cmd.AutoOffOverweight;
-        prefs.AutoOffOverweightMode = (ConfigProfile.OverweightAutoOffMode)cmd.AutoOffOverweightMode;
+        prefs.AutoOffOverweightMode = Math.Clamp(cmd.AutoOffOverweightMode, 50, 90);
         
         bool unbindChanged = false;
         
@@ -1690,7 +1944,20 @@ public sealed class WorkerCore : IDisposable
             ProcessName: client != null ? _GetConnectedProcessName() : null));
         await BroadcastAsync(BuildProfileListUpdate());
         await BroadcastAsync(new ProcessListUpdate(ORTools.Worker.Utils.ProcessManager.GetActiveProcesses()));
+        await BroadcastAsync(SessionStats.BuildUpdate());
         await PushAllConfigs();
+
+        int unsortedCount = Profile.ListAllWithTags().Count(kvp => kvp.Value == ProfileServerTag.Unsorted);
+        bool activeIsUnsorted = ProfileSingleton.GetProfileTag(_currentProfileName) == ProfileServerTag.Unsorted;
+
+        if (unsortedCount > 1 && !ConfigGlobal.GetConfig().SuppressBulkTagPrompt)
+        {
+            await BroadcastAsync(new BulkUnsortedProfilesPromptUpdate(unsortedCount, _currentProfileName, activeIsUnsorted));
+        }
+        else if (activeIsUnsorted)
+        {
+            await BroadcastAsync(new UnsortedProfilePromptUpdate(_currentProfileName));
+        }
     }
 
     private async Task PushAllConfigs()
@@ -1755,7 +2022,7 @@ public sealed class WorkerCore : IDisposable
         var prefs = ProfileSingleton.GetCurrent().UserPreferences;
         return new AutoOffConfigUpdate(
             prefs.AutoOffOverweight,
-            (int)prefs.AutoOffOverweightMode,
+            Math.Clamp(prefs.AutoOffOverweightMode, 50, 90),
             prefs.AutoOffKey1.ToString(),
             prefs.AutoOffKey2.ToString(),
             prefs.AutoOffKillClient,
@@ -1793,7 +2060,9 @@ public sealed class WorkerCore : IDisposable
             config.CustomThemeIsLight,
             config.CustomThemeColor,
             config.HoldMultiKeyMode,
-            config.AutopotPriorityMode
+            config.AutopotPriorityMode,
+            config.UpdateChannel,
+            config.SkippedUpdateVersion
         );
     }
 
@@ -1893,6 +2162,9 @@ public sealed class WorkerCore : IDisposable
         {
             RegisterHandler(toggleKey, () =>
             {
+                if (WorkerNotifier.IsUiTextBoxFocused)
+                    return false;
+
                 if (KeyboardHook.Control || KeyboardHook.Alt || KeyboardHook.Shift)
                     return false;
 
@@ -1925,6 +2197,9 @@ public sealed class WorkerCore : IDisposable
 
                 RegisterHandler(hk, () =>
                 {
+                    if (WorkerNotifier.IsUiTextBoxFocused)
+                        return false;
+
                     if (KeyboardHook.Control != needCtrl || KeyboardHook.Alt != needAlt || KeyboardHook.Shift != needShift)
                         return false;
 

@@ -208,7 +208,10 @@ namespace ORTools.Worker
                                                 // Send first available key (list allows multiple items sharing same status)
                                                 var keys = item.Value;
                                                 if (keys != null && keys.Count > 0)
+                                                {
                                                     this.UseAutobuff(keys[0]);
+                                                    SessionStats.RecordBuffCast(item.Key);
+                                                }
                                                 StatusBufferCache.Invalidate(); // force fresh status read next cycle
                                                 Thread.Sleep(Math.Max(1, Delay));
                                             }

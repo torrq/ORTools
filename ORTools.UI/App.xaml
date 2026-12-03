@@ -438,11 +438,16 @@
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
       <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="local:KeybindConflictHelper.Track" Value="True" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="None">
           <Setter Property="Foreground" Value="{DynamicResource AppSubtleBrush}" />
           <Setter Property="FontWeight" Value="Normal" />
         </DataTrigger>
+        <Trigger Property="local:KeybindConflictHelper.HasConflict" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource AppDangerBrush}" />
+          <Setter Property="BorderThickness" Value="1.5" />
+        </Trigger>
       </Style.Triggers>
     </Style>
 
@@ -501,6 +506,10 @@
         <DataTrigger Binding="{Binding EffectiveIsEnabled}" Value="False">
           <Setter Property="Opacity" Value="0.45" />
         </DataTrigger>
+        <Trigger Property="local:KeybindConflictHelper.HasConflict" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource AppDangerBrush}" />
+          <Setter Property="BorderThickness" Value="1.5" />
+        </Trigger>
       </Style.Triggers>
     </Style>
 

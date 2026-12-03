@@ -142,7 +142,7 @@ namespace ORTools.Worker
                             {
                                 if (pressedKeysThisCycle.Add(key))
                                 {
-                                    this.UseStatusRecovery(key);
+                                    this.UseStatusRecovery(key, status);
                                     DebugLogger.Debug($"DebuffRecovery: Used key {key} for status {status}");
                                 }
                             }
@@ -331,7 +331,7 @@ namespace ORTools.Worker
             }
         }
 
-        private void UseStatusRecovery(Keys key)
+        private void UseStatusRecovery(Keys key, EffectStatusIDs status)
         {
             try
             {
@@ -339,6 +339,7 @@ namespace ORTools.Worker
                 if (client?.Process != null && !client.Process.HasExited && !client.IsTextInputActive() && !client.IsDead())
                 {
                     ClientInput.SendKey(client.MainWindowHandle, key);
+                    SessionStats.RecordDebuffCured(status);
                     StatusBufferCache.Invalidate();
                 }
             }

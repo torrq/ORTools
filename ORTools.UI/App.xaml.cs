@@ -19,6 +19,23 @@ public partial class App : Application
         ThemeService.Initialize();
         LanguageService.Initialize();
 
+        EventManager.RegisterClassHandler(
+            typeof(System.Windows.Controls.TextBox),
+            UIElement.GotKeyboardFocusEvent,
+            new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) =>
+            {
+                ORTools.Worker.WorkerNotifier.IsUiTextBoxFocused =
+                    s is System.Windows.Controls.TextBox tb && !tb.IsReadOnly;
+            }));
+        EventManager.RegisterClassHandler(
+            typeof(System.Windows.Controls.TextBox),
+            UIElement.LostKeyboardFocusEvent,
+            new System.Windows.Input.KeyboardFocusChangedEventHandler((_, _) =>
+            {
+                ORTools.Worker.WorkerNotifier.IsUiTextBoxFocused =
+                    System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.TextBox tb && !tb.IsReadOnly;
+            }));
+
         _workerService = new WorkerService();
         var mainWindow = new MainWindow
         {

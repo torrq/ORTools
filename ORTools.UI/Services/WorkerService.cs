@@ -26,10 +26,15 @@ public sealed class WorkerService : IDisposable
     public event Action<ClientStateUpdate>?  ClientStateReceived;
     public event Action<HpSpUpdate>?         HpSpReceived;
     public event Action<CharacterUpdate>?    CharacterReceived;
+    public event Action<CharacterInfoUpdate>? CharacterInfoReceived;
     public event Action<ProcessListUpdate>?  ProcessListReceived;
     public event Action<ProfileListUpdate>?  ProfileListReceived;
     public event Action<LogMessageUpdate>?   LogMessageReceived;
     public event Action<ErrorUpdate>?        ErrorReceived;
+    public event Action<NotificationUpdate>? NotificationReceived;
+    public event Action<SessionStatsUpdate>? SessionStatsReceived;
+    public event Action<UnsortedProfilePromptUpdate>? UnsortedProfilePromptReceived;
+    public event Action<BulkUnsortedProfilesPromptUpdate>? BulkUnsortedProfilesPromptReceived;
 
     public event Action<AutopotHPConfigUpdate>? AutopotHPConfigReceived;
     public event Action<AutopotSPConfigUpdate>? AutopotSPConfigReceived;
@@ -128,6 +133,8 @@ public sealed class WorkerService : IDisposable
                 HpSpReceived?.Invoke(update); break;
             case CharacterUpdate update:
                 CharacterReceived?.Invoke(update); break;
+            case CharacterInfoUpdate update:
+                CharacterInfoReceived?.Invoke(update); break;
             case ProcessListUpdate update:
                 ProcessListReceived?.Invoke(update); break;
             case ProfileListUpdate update:
@@ -136,6 +143,14 @@ public sealed class WorkerService : IDisposable
                 LogMessageReceived?.Invoke(update); break;
             case ErrorUpdate update:
                 ErrorReceived?.Invoke(update); break;
+            case NotificationUpdate update:
+                NotificationReceived?.Invoke(update); break;
+            case SessionStatsUpdate update:
+                SessionStatsReceived?.Invoke(update); break;
+            case UnsortedProfilePromptUpdate update:
+                UnsortedProfilePromptReceived?.Invoke(update); break;
+            case BulkUnsortedProfilesPromptUpdate update:
+                BulkUnsortedProfilesPromptReceived?.Invoke(update); break;
 
             case AutopotHPConfigUpdate update:
                 AutopotHPConfigReceived?.Invoke(update); break;

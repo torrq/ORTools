@@ -1,0 +1,276 @@
+<UserControl x:Class="ORTools.UI.Views.OsroQuestsLogoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             UseLayoutRounding="False"
+             SnapsToDevicePixels="False">
+    <UserControl.Resources>
+        <!-- Shared OSRO Wordmark Geometry (O S R O) -->
+        <Geometry x:Key="GeoOsroWordmark">F0 M 125,24 H 149 L 158,33 V 59 L 149,68 H 125 L 116,59 V 33 Z M 129,34 H 145 L 147.5,36.5 V 55.5 L 145,58 H 129 L 126.5,55.5 V 36.5 Z M 176,24 H 206 L 209,27 V 34 H 179.5 L 177.5,36 V 40.5 L 179.5,41.5 H 201 L 209,49.5 V 59.5 L 200.5,68 H 170 L 167,65 V 58 H 196.5 L 198.5,56 V 51.5 L 196.5,50.5 H 175 L 167,42.5 V 33 Z M 218,24 H 252 L 260.5,32.5 V 44.5 L 252.5,52.5 H 248.5 L 261.5,68 H 249.5 L 237.5,52.5 H 228.5 V 68 H 218 Z M 228.5,34 H 247.5 L 250,36.5 V 41 L 247.5,43.5 H 228.5 Z M 278,24 H 302 L 311,33 V 59 L 302,68 H 278 L 269,59 V 33 Z M 282,34 H 298 L 300.5,36.5 V 55.5 L 298,58 H 282 L 279.5,55.5 V 36.5 Z</Geometry>
+
+        <!-- Shared QUESTS Letter Geometries -->
+        <Geometry x:Key="GeoQuestQ">F0 M 3,0 H 12 L 15,3 V 12 L 13.2,13.8 L 16,16.5 L 13.8,18.5 L 10.6,15.3 L 10,15.5 H 3 L 0,12.5 V 3 Z M 4.2,3.2 H 10.8 L 11.8,4.2 V 11.2 L 10.8,12.2 H 4.2 L 3.2,11.2 V 4.2 Z</Geometry>
+        <Geometry x:Key="GeoQuestU">F1 M 22,0 H 25.3 V 11.2 L 26.5,12.3 H 32.5 L 33.7,11.2 V 0 H 37 V 12.5 L 34,15.5 H 25 L 22,12.5 Z</Geometry>
+        <Geometry x:Key="GeoQuestE">F1 M 44,0 H 57 V 3.1 H 47.3 V 6.2 H 55 V 9.2 H 47.3 V 12.4 H 57 V 15.5 H 44 Z</Geometry>
+        <Geometry x:Key="GeoQuestS1">F1 M 65.8,0 H 76.5 V 3.1 H 66.8 L 66.2,3.7 V 5.7 L 66.8,6.2 H 74.2 L 77,9 V 12.7 L 74.2,15.5 H 63.2 V 12.4 H 73.2 L 73.8,11.8 V 9.8 L 73.2,9.2 H 65.8 L 63,6.4 V 2.8 Z</Geometry>
+        <Geometry x:Key="GeoQuestT">F1 M 83,0 H 97 V 3.2 H 91.7 V 15.5 H 88.3 V 3.2 H 83 Z</Geometry>
+        <Geometry x:Key="GeoQuestS2">F1 M 105.8,0 H 116.5 V 3.1 H 106.8 L 106.2,3.7 V 5.7 L 106.8,6.2 H 114.2 L 117,9 V 12.7 L 114.2,15.5 H 103.2 V 12.4 H 113.2 L 113.8,11.8 V 9.8 L 113.2,9.2 H 105.8 L 103,6.4 V 2.8 Z</Geometry>
+
+        <!-- Badge Frame & HR / MR Text Geometries -->
+        <Geometry x:Key="GeoBadgeFrame">F1 M -18.5,-9.5 H 18.5 L 23,-5 V 5 L 18.5,9.5 H -18.5 L -23,5 V -5 Z</Geometry>
+        <Geometry x:Key="GeoTextHR">F0 M -12.0,-5.5 H -9.2 V -1.3 H -4.3 V -5.5 H -1.5 V 5.5 H -4.3 V 1.2 H -9.2 V 5.5 H -12.0 Z M 1.5,-5.5 H 9.5 L 11.7,-3.3 V -0.2 L 9.7,1.6 L 12.0,5.5 H 9.0 L 6.9,1.8 H 4.2 V 5.5 H 1.5 Z M 4.2,-3.1 V -0.5 H 8.5 L 9.1,-1.1 V -2.5 L 8.5,-3.1 Z</Geometry>
+        <Geometry x:Key="GeoTextMR">F0 M -12.5,-5.5 H -9.5 L -6.75,0 L -4.0,-5.5 H -1.0 V 5.5 H -3.6 V -0.8 L -6.0,4.0 H -7.5 L -9.9,-0.8 V 5.5 H -12.5 Z M 2.0,-5.5 H 10.0 L 12.2,-3.3 V -0.2 L 10.2,1.6 L 12.5,5.5 H 9.5 L 7.4,1.8 H 4.7 V 5.5 H 2.0 Z M 4.7,-3.1 V -0.5 H 9.0 L 9.6,-1.1 V -2.5 L 9.0,-3.1 Z</Geometry>
+
+        <!-- Gradients -->
+        <LinearGradientBrush x:Key="WordmarkDark" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFFFFF" Offset="0.0" />
+            <GradientStop Color="#DCE4EE" Offset="1.0" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="WordmarkLight" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#0F172A" Offset="0.0" />
+            <GradientStop Color="#263345" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="HrDarkAccent" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#34D399" Offset="0.0" />
+            <GradientStop Color="#10B981" Offset="0.55" />
+            <GradientStop Color="#047857" Offset="1.0" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="HrDarkLine" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#34D399" Offset="0.0" />
+            <GradientStop Color="#10B981" Offset="0.55" />
+            <GradientStop Color="#047857" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="HrLightAccent" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#10B981" Offset="0.0" />
+            <GradientStop Color="#059669" Offset="0.55" />
+            <GradientStop Color="#065F46" Offset="1.0" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="HrLightLine" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#10B981" Offset="0.0" />
+            <GradientStop Color="#059669" Offset="0.55" />
+            <GradientStop Color="#065F46" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="MrDarkAccent" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FF5A67" Offset="0.0" />
+            <GradientStop Color="#E11D48" Offset="0.55" />
+            <GradientStop Color="#9F1239" Offset="1.0" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="MrDarkLine" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF5A67" Offset="0.0" />
+            <GradientStop Color="#E11D48" Offset="0.55" />
+            <GradientStop Color="#9F1239" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="MrLightAccent" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#F43F5E" Offset="0.0" />
+            <GradientStop Color="#BE123C" Offset="0.55" />
+            <GradientStop Color="#881337" Offset="1.0" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="MrLightLine" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#F43F5E" Offset="0.0" />
+            <GradientStop Color="#BE123C" Offset="0.55" />
+            <GradientStop Color="#881337" Offset="1.0" />
+        </LinearGradientBrush>
+    </UserControl.Resources>
+
+    <Viewbox Stretch="Uniform">
+        <Grid Width="289" Height="92">
+            <!-- ══════════════════ HR DARK ══════════════════ -->
+            <Canvas x:Name="HrDarkLayer" Visibility="Collapsed">
+                <Canvas.RenderTransform>
+                    <TranslateTransform X="-24" Y="-17" />
+                </Canvas.RenderTransform>
+
+                <Canvas Canvas.Left="66" Canvas.Top="63">
+                    <Polygon Points="0,-24 21,-12 21,12 0,24 -21,12 -21,-12" Fill="#2E10B981" />
+                    <Polygon Points="38.00,-14.78 38.00,23.78 23.00,7.92 23.00,-13.32" Fill="#10B981" />
+                    <Polygon Points="31.80,25.52 -1.60,44.80 4.64,23.88 23.04,13.26" Fill="#047857" />
+                    <Polygon Points="-6.20,40.30 -39.60,21.02 -18.36,15.96 0.04,26.58" Fill="#10B981" />
+                    <Polygon Points="-38.00,14.78 -38.00,-23.78 -23.00,-7.92 -23.00,13.32" Fill="#34D399" />
+                    <Polygon Points="-31.80,-25.52 1.60,-44.80 -4.64,-23.88 -23.04,-13.26" Fill="#34D399" />
+                    <Polygon Points="6.20,-40.30 39.60,-21.02 18.36,-15.96 -0.04,-26.58" Fill="#10B981" />
+                    <Polygon Points="0,-15 4.2,-4.2 15,0 4.2,4.2 0,15 -4.2,4.2 -15,0 -4.2,-4.2" Fill="#FFFFFF" />
+                    <Polygon Points="0,-8.5 2.3,-2.3 8.5,0 2.3,2.3 0,8.5 -2.3,2.3 -8.5,0 -2.3,-2.3" Fill="{StaticResource HrDarkAccent}" />
+                </Canvas>
+
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="#73000000" Canvas.Top="1.8" />
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="{StaticResource WordmarkDark}" />
+
+                <Rectangle Canvas.Left="116" Canvas.Top="73.5" Width="195" Height="3.2" RadiusX="1.6" RadiusY="1.6" Fill="{StaticResource HrDarkLine}" />
+
+                <Canvas Canvas.Left="116" Canvas.Top="82">
+                    <Path Data="{StaticResource GeoQuestQ}" Fill="{StaticResource HrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestU}" Fill="{StaticResource HrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestE}" Fill="{StaticResource HrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestS1}" Fill="{StaticResource HrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestT}" Fill="{StaticResource HrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestS2}" Fill="{StaticResource HrDarkAccent}" />
+                </Canvas>
+
+                <Rectangle Canvas.Left="246.75" Canvas.Top="87.5" Width="4.5" Height="4.5" Fill="#10B981" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="45" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+
+                <Canvas Canvas.Left="288" Canvas.Top="89.75">
+                    <Path Data="{StaticResource GeoBadgeFrame}" Fill="#2E10B981" Stroke="#BF34D399" StrokeThickness="1.5" />
+                    <Path Data="{StaticResource GeoTextHR}" Fill="#34D399" />
+                </Canvas>
+            </Canvas>
+
+            <!-- ══════════════════ HR LIGHT ══════════════════ -->
+            <Canvas x:Name="HrLightLayer" Visibility="Collapsed">
+                <Canvas.RenderTransform>
+                    <TranslateTransform X="-24" Y="-17" />
+                </Canvas.RenderTransform>
+
+                <Canvas Canvas.Left="66" Canvas.Top="63">
+                    <Polygon Points="0,-24 21,-12 21,12 0,24 -21,12 -21,-12" Fill="#2410B981" />
+                    <Polygon Points="38.00,-14.78 38.00,23.78 23.00,7.92 23.00,-13.32" Fill="#10B981" Stroke="#0F241D" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="31.80,25.52 -1.60,44.80 4.64,23.88 23.04,13.26" Fill="#059669" Stroke="#0F241D" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="-6.20,40.30 -39.60,21.02 -18.36,15.96 0.04,26.58" Fill="#10B981" Stroke="#0F241D" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="-38.00,14.78 -38.00,-23.78 -23.00,-7.92 -23.00,13.32" Fill="#34D399" Stroke="#0F241D" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="-31.80,-25.52 1.60,-44.80 -4.64,-23.88 -23.04,-13.26" Fill="#34D399" Stroke="#0F241D" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="6.20,-40.30 39.60,-21.02 18.36,-15.96 -0.04,-26.58" Fill="#10B981" Stroke="#0F241D" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="0,-15.5 4.5,-4.5 15.5,0 4.5,4.5 0,15.5 -4.5,4.5 -15.5,0 -4.5,-4.5" Fill="#0F241D" />
+                    <Polygon Points="0,-13 3.6,-3.6 13,0 3.6,3.6 0,13 -3.6,3.6 -13,0 -3.6,-3.6" Fill="{StaticResource HrLightAccent}" />
+                    <Polygon Points="0,-5.5 1.8,-1.8 5.5,0 1.8,1.8 0,5.5 -1.8,1.8 -5.5,0 -1.8,-1.8" Fill="#FFFFFF" />
+                </Canvas>
+
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="#1A0F172A" Canvas.Top="1.8" />
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="{StaticResource WordmarkLight}" />
+
+                <Rectangle Canvas.Left="116" Canvas.Top="73.5" Width="195" Height="3.2" RadiusX="1.6" RadiusY="1.6" Fill="{StaticResource HrLightLine}" />
+
+                <!-- paint-order="stroke fill": stroke behind, crisp fill on top -->
+                <Canvas Canvas.Left="116" Canvas.Top="82">
+                    <Path Data="{StaticResource GeoQuestQ}" Stroke="#0F241D" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestU}" Stroke="#0F241D" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestE}" Stroke="#0F241D" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestS1}" Stroke="#0F241D" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestT}" Stroke="#0F241D" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestS2}" Stroke="#0F241D" StrokeThickness="0.6" StrokeLineJoin="Round" />
+
+                    <Path Data="{StaticResource GeoQuestQ}" Fill="{StaticResource HrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestU}" Fill="{StaticResource HrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestE}" Fill="{StaticResource HrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestS1}" Fill="{StaticResource HrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestT}" Fill="{StaticResource HrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestS2}" Fill="{StaticResource HrLightAccent}" />
+                </Canvas>
+
+                <Rectangle Canvas.Left="246.75" Canvas.Top="87.5" Width="4.5" Height="4.5" Fill="#10B981" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="45" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+
+                <Canvas Canvas.Left="288" Canvas.Top="89.75">
+                    <Path Data="{StaticResource GeoBadgeFrame}" Fill="#2410B981" Stroke="#BF10B981" StrokeThickness="1.5" />
+                    <Path Data="{StaticResource GeoTextHR}" Fill="#065F46" />
+                </Canvas>
+            </Canvas>
+
+            <!-- ══════════════════ MR DARK ══════════════════ -->
+            <Canvas x:Name="MrDarkLayer" Visibility="Visible">
+                <Canvas.RenderTransform>
+                    <TranslateTransform X="-24" Y="-17" />
+                </Canvas.RenderTransform>
+
+                <Canvas Canvas.Left="66" Canvas.Top="63">
+                    <Polygon Points="0,-24 21,-12 21,12 0,24 -21,12 -21,-12" Fill="#2EE11D48" />
+                    <Polygon Points="38.00,-14.78 38.00,23.78 23.00,7.92 23.00,-13.32" Fill="#E11D48" />
+                    <Polygon Points="31.80,25.52 -1.60,44.80 4.64,23.88 23.04,13.26" Fill="#9F1239" />
+                    <Polygon Points="-6.20,40.30 -39.60,21.02 -18.36,15.96 0.04,26.58" Fill="#E11D48" />
+                    <Polygon Points="-38.00,14.78 -38.00,-23.78 -23.00,-7.92 -23.00,13.32" Fill="#FF5A67" />
+                    <Polygon Points="-31.80,-25.52 1.60,-44.80 -4.64,-23.88 -23.04,-13.26" Fill="#FF5A67" />
+                    <Polygon Points="6.20,-40.30 39.60,-21.02 18.36,-15.96 -0.04,-26.58" Fill="#E11D48" />
+                    <Polygon Points="0,-15 4.2,-4.2 15,0 4.2,4.2 0,15 -4.2,4.2 -15,0 -4.2,-4.2" Fill="#FFFFFF" />
+                    <Polygon Points="0,-8.5 2.3,-2.3 8.5,0 2.3,2.3 0,8.5 -2.3,2.3 -8.5,0 -2.3,-2.3" Fill="{StaticResource MrDarkAccent}" />
+                </Canvas>
+
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="#73000000" Canvas.Top="1.8" />
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="{StaticResource WordmarkDark}" />
+
+                <Rectangle Canvas.Left="116" Canvas.Top="73.5" Width="195" Height="3.2" RadiusX="1.6" RadiusY="1.6" Fill="{StaticResource MrDarkLine}" />
+
+                <Canvas Canvas.Left="116" Canvas.Top="82">
+                    <Path Data="{StaticResource GeoQuestQ}" Fill="{StaticResource MrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestU}" Fill="{StaticResource MrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestE}" Fill="{StaticResource MrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestS1}" Fill="{StaticResource MrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestT}" Fill="{StaticResource MrDarkAccent}" />
+                    <Path Data="{StaticResource GeoQuestS2}" Fill="{StaticResource MrDarkAccent}" />
+                </Canvas>
+
+                <Rectangle Canvas.Left="246.75" Canvas.Top="87.5" Width="4.5" Height="4.5" Fill="#E11D48" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="45" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+
+                <Canvas Canvas.Left="288" Canvas.Top="89.75">
+                    <Path Data="{StaticResource GeoBadgeFrame}" Fill="#2EE11D48" Stroke="#BFFF5A67" StrokeThickness="1.5" />
+                    <Path Data="{StaticResource GeoTextMR}" Fill="#FF5A67" />
+                </Canvas>
+            </Canvas>
+
+            <!-- ══════════════════ MR LIGHT ══════════════════ -->
+            <Canvas x:Name="MrLightLayer" Visibility="Collapsed">
+                <Canvas.RenderTransform>
+                    <TranslateTransform X="-24" Y="-17" />
+                </Canvas.RenderTransform>
+
+                <Canvas Canvas.Left="66" Canvas.Top="63">
+                    <Polygon Points="0,-24 21,-12 21,12 0,24 -21,12 -21,-12" Fill="#24E11D48" />
+                    <Polygon Points="38.00,-14.78 38.00,23.78 23.00,7.92 23.00,-13.32" Fill="#E11D48" Stroke="#1E1B24" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="31.80,25.52 -1.60,44.80 4.64,23.88 23.04,13.26" Fill="#BE123C" Stroke="#1E1B24" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="-6.20,40.30 -39.60,21.02 -18.36,15.96 0.04,26.58" Fill="#E11D48" Stroke="#1E1B24" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="-38.00,14.78 -38.00,-23.78 -23.00,-7.92 -23.00,13.32" Fill="#FF5A67" Stroke="#1E1B24" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="-31.80,-25.52 1.60,-44.80 -4.64,-23.88 -23.04,-13.26" Fill="#FF5A67" Stroke="#1E1B24" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="6.20,-40.30 39.60,-21.02 18.36,-15.96 -0.04,-26.58" Fill="#E11D48" Stroke="#1E1B24" StrokeThickness="1.4" StrokeLineJoin="Round" />
+                    <Polygon Points="0,-15.5 4.5,-4.5 15.5,0 4.5,4.5 0,15.5 -4.5,4.5 -15.5,0 -4.5,-4.5" Fill="#1E1B24" />
+                    <Polygon Points="0,-13 3.6,-3.6 13,0 3.6,3.6 0,13 -3.6,3.6 -13,0 -3.6,-3.6" Fill="{StaticResource MrLightAccent}" />
+                    <Polygon Points="0,-5.5 1.8,-1.8 5.5,0 1.8,1.8 0,5.5 -1.8,1.8 -5.5,0 -1.8,-1.8" Fill="#FFFFFF" />
+                </Canvas>
+
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="#1A0F172A" Canvas.Top="1.8" />
+                <Path Data="{StaticResource GeoOsroWordmark}" Fill="{StaticResource WordmarkLight}" />
+
+                <Rectangle Canvas.Left="116" Canvas.Top="73.5" Width="195" Height="3.2" RadiusX="1.6" RadiusY="1.6" Fill="{StaticResource MrLightLine}" />
+
+                <!-- paint-order="stroke fill": stroke behind, crisp fill on top -->
+                <Canvas Canvas.Left="116" Canvas.Top="82">
+                    <Path Data="{StaticResource GeoQuestQ}" Stroke="#1E1B24" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestU}" Stroke="#1E1B24" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestE}" Stroke="#1E1B24" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestS1}" Stroke="#1E1B24" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestT}" Stroke="#1E1B24" StrokeThickness="0.6" StrokeLineJoin="Round" />
+                    <Path Data="{StaticResource GeoQuestS2}" Stroke="#1E1B24" StrokeThickness="0.6" StrokeLineJoin="Round" />
+
+                    <Path Data="{StaticResource GeoQuestQ}" Fill="{StaticResource MrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestU}" Fill="{StaticResource MrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestE}" Fill="{StaticResource MrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestS1}" Fill="{StaticResource MrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestT}" Fill="{StaticResource MrLightAccent}" />
+                    <Path Data="{StaticResource GeoQuestS2}" Fill="{StaticResource MrLightAccent}" />
+                </Canvas>
+
+                <Rectangle Canvas.Left="246.75" Canvas.Top="87.5" Width="4.5" Height="4.5" Fill="#E11D48" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+                    <Rectangle.RenderTransform>
+                        <RotateTransform Angle="45" />
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+
+                <Canvas Canvas.Left="288" Canvas.Top="89.75">
+                    <Path Data="{StaticResource GeoBadgeFrame}" Fill="#24E11D48" Stroke="#BFE11D48" StrokeThickness="1.5" />
+                    <Path Data="{StaticResource GeoTextMR}" Fill="#881337" />
+                </Canvas>
+            </Canvas>
+        </Grid>
+    </Viewbox>
+</UserControl>

@@ -1,0 +1,54 @@
+<UserControl x:Class="ORTools.UI.Views.BulkUnsortedDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <Border Background="{DynamicResource AppSurfaceBrush}"
+            BorderBrush="{DynamicResource AppBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="24"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+
+        <Border.Effect>
+            <DropShadowEffect Color="Black" BlurRadius="20" Opacity="0.5" Direction="270" ShadowDepth="5"/>
+        </Border.Effect>
+
+        <StackPanel MinWidth="300">
+            <TextBlock Text="{Binding TitleText}" Foreground="{DynamicResource AppTextBrush}"
+                       FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" HorizontalAlignment="Center"/>
+
+            <TextBlock Text="{Binding MessageText}" Foreground="{DynamicResource AppSubtleBrush}"
+                       FontSize="13.5" Margin="0,0,0,16" TextWrapping="Wrap" MaxWidth="380"
+                       HorizontalAlignment="Center" TextAlignment="Center"/>
+
+            <CheckBox IsChecked="{Binding DontShowAgain}" Content="{DynamicResource S.Profiles.DontShowAgain}"
+                      Foreground="{DynamicResource AppSubtleBrush}" FontSize="12.5"
+                      HorizontalAlignment="Center" Margin="0,0,0,20" Cursor="Hand"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="{DynamicResource S.Profiles.AllToHR}" Command="{Binding ChooseHrCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Background="{DynamicResource ServerHrBgBrush}"
+                        BorderBrush="{DynamicResource ServerHrBorderBrush}"
+                        Foreground="{DynamicResource ServerHrBrush}" FontWeight="Bold" Cursor="Hand"
+                        MinWidth="110" Height="32" Padding="14,0" Margin="0,0,10,0"/>
+
+                <Button Content="{DynamicResource S.Profiles.AllToMR}" Command="{Binding ChooseMrCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Background="{DynamicResource ServerMrBgBrush}"
+                        BorderBrush="{DynamicResource ServerMrBorderBrush}"
+                        Foreground="{DynamicResource ServerMrBrush}" FontWeight="Bold" Cursor="Hand"
+                        MinWidth="110" Height="32" Padding="14,0" Margin="0,0,10,0"/>
+
+                <Button Content="{DynamicResource S.Dialog.Cancel}" Command="{Binding CancelCommand}"
+                        IsCancel="True"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        MinWidth="84" Height="32" Padding="12,0" Cursor="Hand"
+                        Foreground="{DynamicResource AppSubtleBrush}"
+                        Background="Transparent"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -4,6 +4,23 @@ All notable changes to OSRO Tools are documented in this file.
 
 ---
 
+## v2.3 (BETA-2)
+
+* **UI & Feedback**
+  - Replaced modal worker error popups with non-blocking bottom-right toast notifications for worker alerts, profile import/export feedback, and update notices.
+  - Added live duplicate keybind conflict warnings across feature tabs and profile switch hotkeys with red outlines and shared-key tooltips for active binds.
+
+* **Stats & Profiles**
+  - Added a new **Stats** tab tracking session active time, HP/SP pots used, buffs cast, debuffs cured, per-key and per-name breakdowns, and an in-memory **Reset** button.
+  - Added profile color tags (8 swatches) and short notes in the **Profiles** tab to make large profile lists easier to scan.
+
+* **Updater & Releases**
+  - Displayed cleaned, scrollable GitHub release notes directly inside the update prompt with a **Read full release notes →** link.
+  - Added **Include beta releases** under **Settings > Updates** and **Skip this version** in startup update prompts.
+  - Added SHA-256 checksum verification against GitHub release asset digests before extracting update packages.
+
+---
+
 ## v2.2
 
 ### Autobuff & Debuffs

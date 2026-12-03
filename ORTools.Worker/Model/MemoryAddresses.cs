@@ -15,7 +15,10 @@ namespace ORTools.Worker.Model
 
         public int WeightAddress { get; init; }
         public int MaxWeightAddress { get; init; }
+        public int ZenyAddress { get; init; }
         public int TextInputActiveAddress { get; init; }
+        public int FocusWndPtr { get; init; }
+        public uint EditCtrlVtable { get; init; }
 
         // ── Offsets ──
         public int StatusBufferOffset { get; init; }
@@ -37,7 +40,10 @@ namespace ORTools.Worker.Model
             CharacterSlotAddress = 0x010DF5F6,
             WeightAddress = 0x010D94B0,
             MaxWeightAddress = 0x010D94AC,
+            ZenyAddress = 0x010D94A0,
             TextInputActiveAddress = 0x00F33B48,
+            FocusWndPtr = 0x00F33CB8,
+            EditCtrlVtable = 0x00CF7C14,
             StatusBufferOffset = 0x470,
             MaxSpOffset = 4 * 3,
             ExpOffset = 4 * 2,
@@ -57,7 +63,10 @@ namespace ORTools.Worker.Model
             CharacterSlotAddress = 0x00E91C1E,
             WeightAddress = 0x00E8BB28,
             MaxWeightAddress = 0x00E8BB24,
+            ZenyAddress = 0x00E8BB18,
             TextInputActiveAddress = 0x00CE6B40,
+            FocusWndPtr = 0x00CE6CB8,
+            EditCtrlVtable = 0x00AE2D50,
             StatusBufferOffset = 0x474,
             MaxSpOffset = 4 * 3,
             ExpOffset = 4,

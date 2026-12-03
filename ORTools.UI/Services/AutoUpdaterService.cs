@@ -5,8 +5,10 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using ORTools.Worker;
 
 namespace ORTools.UI.Services;
 
@@ -29,7 +31,8 @@ public static class AutoUpdaterService
     public static async Task DownloadAndStageUpdateAsync(
         string zipUrl,
         IProgress<(double Percent, string Status)>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? expectedSha256 = null)
     {
         if (string.IsNullOrWhiteSpace(zipUrl))
             throw new InvalidOperationException("No download URL available for this release.");
@@ -72,6 +75,27 @@ public static class AutoUpdaterService
                         progress?.Report((40, $"Downloading... {totalRead / 1024} KB"));
                     }
                 }
+            }
+
+            if (!string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                progress?.Report((87, "Verifying checksum..."));
+                string normalizedExpected = expectedSha256.Trim();
+                if (normalizedExpected.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                    normalizedExpected = normalizedExpected["sha256:".Length..];
+
+                await using var hashStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+                byte[] hashBytes = await SHA256.HashDataAsync(hashStream, ct).ConfigureAwait(false);
+                string actualSha256 = Convert.ToHexString(hashBytes).ToLowerInvariant();
+
+                if (!string.Equals(actualSha256, normalizedExpected, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("Update checksum verification failed (SHA-256 mismatch).");
+                }
+            }
+            else
+            {
+                DebugLogger.Warning("[AutoUpdater] Release asset has no SHA-256 digest; skipping checksum verification.");
             }
 
             progress?.Report((90, "Extracting update..."));

@@ -211,6 +211,7 @@ namespace ORTools.Worker
                                             }
 
                                             this.UseAutobuff(buffToApply.Value);
+                                            SessionStats.RecordBuffCast(buffToApply.Key);
                                             _lastCastTime[buffToApply.Key] = DateTime.UtcNow;
                                             Thread.Sleep(Math.Max(1, Delay));
                                         }

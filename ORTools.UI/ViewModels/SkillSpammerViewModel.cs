@@ -56,8 +56,10 @@ public partial class SkillSpammerViewModel : ObservableObject
     [ObservableProperty]
     private string _toggleModeKey = "None";
 
+    private int _serverMode = ThemeService.ServerMode;
+
     [ObservableProperty]
-    private string _questImageSource = "pack://application:,,,/Assets/Banners/osro_quests_mr.png";
+    private string _questBannerVariant = "MrDark";
 
     [ObservableProperty]
     private string _questUrl = "https://torrq.github.io/osro-quests-mr/";
@@ -77,6 +79,8 @@ public partial class SkillSpammerViewModel : ObservableObject
 
         _worker.SkillSpammerConfigReceived += OnConfigReceived;
         _worker.AppStateReceived += OnAppState;
+        ThemeService.ThemeApplied += UpdateQuestBanner;
+        UpdateQuestBanner();
     }
 
     private void InitializeKeyGrid()
@@ -98,18 +102,18 @@ public partial class SkillSpammerViewModel : ObservableObject
     {
         App.Current.Dispatcher.BeginInvoke(() =>
         {
-            if (u.ServerMode == 1)
-            {
-                QuestImageSource = "pack://application:,,,/Assets/Banners/osro_quests_hr.png";
-                QuestUrl = "https://torrq.github.io/osro-quests-hr/";
-            }
-            else
-            {
-                // Show MR quests/MVP links
-                QuestImageSource = "pack://application:,,,/Assets/Banners/osro_quests_mr.png";
-                QuestUrl = "https://torrq.github.io/osro-quests-mr/";
-            }
+            _serverMode = u.ServerMode;
+            UpdateQuestBanner();
         });
+    }
+
+    private void UpdateQuestBanner()
+    {
+        string modePrefix = _serverMode == 1 ? "Hr" : "Mr";
+        string modeSlug   = _serverMode == 1 ? "hr" : "mr";
+        string polarity   = ThemeService.IsCurrentThemeLight ? "Light" : "Dark";
+        QuestBannerVariant = $"{modePrefix}{polarity}";
+        QuestUrl = $"https://torrq.github.io/osro-quests-{modeSlug}/";
     }
 
     private void OnConfigReceived(SkillSpammerConfigUpdate config)

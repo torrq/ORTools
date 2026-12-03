@@ -65,8 +65,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
     [ObservableProperty] private ProcessEntry?      _selectedProcess;
 
     // ── Profiles ──────────────────────────────────────────────────────────────
+    public sealed record ProfileDropdownItem(string Name, ProfileServerTag Tag);
+
     [ObservableProperty] private List<string> _profileList    = new() { "Default" };
+    [ObservableProperty] private List<ProfileDropdownItem> _profileDropdownItems = new() { new("Default", ProfileServerTag.HR) };
     [ObservableProperty] private string       _currentProfile = "Default";
+    private List<ProfileDropdownItem> _allProfileDropdownItems = new() { new("Default", ProfileServerTag.HR) };
+    private int _currentServerMode = 1;
+    private bool _isPromptingUnsorted;
 
     // ── Character info ────────────────────────────────────────────────────────
     private DateTime _sessionStartTime;
@@ -159,6 +165,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
     public MacroSwitchViewModel MacroSwitch { get; }
     public MacroSongViewModel MacroSong { get; }
     public AtkDefViewModel AtkDef { get; }
+    public StatsViewModel Stats { get; }
+    private readonly KeybindConflictService _conflictService;
+    private bool _startupUpdateChecked;
 
     // ── Derived display properties ────────────────────────────────────────────
 
@@ -239,6 +248,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         MacroSwitch = new MacroSwitchViewModel(_worker);
         MacroSong = new MacroSongViewModel(_worker);
         AtkDef = new AtkDefViewModel(_worker);
+        Stats = new StatsViewModel(_worker);
+        _conflictService = new KeybindConflictService(this, _worker);
 
         // Map ViewModels to tabs
         Tabs = new ObservableCollection<object>
@@ -251,7 +262,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
             AutobuffSkill,
             AutobuffItem,
             SkillSpammer,
-            Profiles
+            Profiles,
+            Stats
         };
         worker.AppStateReceived    += OnAppState;
         worker.ClientStateReceived += OnClientState;
@@ -260,31 +272,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         worker.ProcessListReceived += OnProcessList;
         worker.ConnectionChanged   += OnConnectionChanged;
         worker.ProfileListReceived += OnProfileList;
+        worker.UnsortedProfilePromptReceived += OnUnsortedProfilePrompt;
+        worker.BulkUnsortedProfilesPromptReceived += OnBulkUnsortedProfilesPrompt;
         worker.ErrorReceived       += OnError;
+        worker.NotificationReceived += OnNotification;
+        worker.GlobalConfigReceived += OnGlobalConfig;
         worker.LogMessageReceived  += OnLogMessage;
         worker.AutoOffTimerStateReceived += OnAutoOffTimerState;
 
         // Initialize localized labels
         WtLabelText = LanguageService.Get("S.Main.Weight") + " ";
         LanguageService.LanguageChanged += OnLanguageChanged;
-
-        // Background update check on startup
-        _ = Task.Run(async () =>
-        {
-            var result = await Services.UpdateCheckerService.CheckAsync();
-            if (result.IsUpdateAvailable)
-            {
-                Post(() =>
-                {
-                    Settings.ApplyUpdateResult(result);
-                    if (Settings.CheckForUpdatesOnStartup)
-                    {
-                        var dialog = new UpdateAvailableDialogViewModel(result.LatestVersion, result.ReleaseUrl ?? "", this, this, result.DownloadZipUrl);
-                        _ = ShowDialogAsync(dialog);
-                    }
-                });
-            }
-        });
     }
 
     private void OnLanguageChanged()
@@ -420,6 +418,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
                 ? "pack://application:,,,/ORTools;component/Views/ortools-hr.png"
                 : "pack://application:,,,/ORTools;component/Views/ortools-mr.png";
             ORTools.UI.Services.ThemeService.SetServerMode(u.ServerMode);
+            if (_currentServerMode != u.ServerMode)
+            {
+                _currentServerMode = u.ServerMode;
+                UpdateFilteredProfileDropdown();
+            }
         });
 
     private void UpdateAppTitle()
@@ -462,6 +465,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         {
             IsClientConnected    = u.Connected;
             ConnectedProcessName = u.ProcessName ?? "";
+            UpdateFilteredProfileDropdown();
 
             if (!IsClientConnected)
             {
@@ -660,22 +664,150 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         {
             _suppressProfileCommand = true;
             ProfileList    = u.Profiles;
+            _allProfileDropdownItems = u.Profiles.Select(name =>
+            {
+                var tag = ProfileServerTag.Unsorted;
+                if (u.ProfileTags != null && u.ProfileTags.TryGetValue(name, out var t))
+                    tag = t;
+                return new ProfileDropdownItem(name, tag);
+            })
+            .OrderBy(item => item.Tag switch
+            {
+                ProfileServerTag.HR => 0,
+                ProfileServerTag.MR => 1,
+                _ => 2
+            })
+            .ThenBy(item => item.Name == "Default" ? 0 : 1)
+            .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+            UpdateFilteredProfileDropdown();
             CurrentProfile = u.CurrentProfile;
             _suppressProfileCommand = false;
         });
 
-    private void OnError(ErrorUpdate u) =>
-        Post(() =>
+    private void UpdateFilteredProfileDropdown()
+    {
+        _suppressProfileCommand = true;
+        try
         {
-            if (!IsDialogVisible && !string.IsNullOrWhiteSpace(u.Message))
+            if (IsClientConnected)
             {
-                var alert = new AlertDialogViewModel(
-                    LanguageService.Get("S.Profiles.ErrorTitle"),
-                    u.Message,
-                    this);
-                _ = ShowDialogAsync(alert);
+                var targetTag = _currentServerMode == 1 ? ProfileServerTag.HR : ProfileServerTag.MR;
+                ProfileDropdownItems = _allProfileDropdownItems.Where(i => i.Tag == targetTag).ToList();
+            }
+            else
+            {
+                ProfileDropdownItems = _allProfileDropdownItems;
+            }
+        }
+        finally
+        {
+            _suppressProfileCommand = false;
+        }
+    }
+
+    private void OnUnsortedProfilePrompt(UnsortedProfilePromptUpdate u) =>
+        Post(async () => await ShowUnsortedPromptAsync(u.ProfileName));
+
+    private void OnBulkUnsortedProfilesPrompt(BulkUnsortedProfilesPromptUpdate u) =>
+        Post(async () =>
+        {
+            if (_isPromptingUnsorted) return;
+            _isPromptingUnsorted = true;
+            bool needSinglePrompt = false;
+            try
+            {
+                var dlg = new BulkUnsortedDialogViewModel(u.UnsortedCount);
+                await ShowDialogAsync(dlg);
+                var (chosen, dontShowAgain) = await dlg.ResultTask;
+                CloseDialog();
+
+                if (dontShowAgain)
+                    _worker.Send(new SetSuppressBulkTagPromptCommand(true));
+
+                if (chosen.HasValue)
+                    _worker.Send(new TagAllUnsortedCommand(chosen.Value));
+                else if (u.ActiveIsUnsorted)
+                    needSinglePrompt = true;
+            }
+            finally
+            {
+                _isPromptingUnsorted = false;
+            }
+
+            if (needSinglePrompt)
+                await ShowUnsortedPromptAsync(u.ActiveProfileName);
+        });
+
+    private async System.Threading.Tasks.Task ShowUnsortedPromptAsync(string profileName)
+    {
+        if (_isPromptingUnsorted) return;
+        _isPromptingUnsorted = true;
+        try
+        {
+            var dlg = new UnsortedProfileDialogViewModel(profileName);
+            await ShowDialogAsync(dlg);
+            var chosen = await dlg.ResultTask;
+            CloseDialog();
+
+            _worker.Send(new TagProfileCommand(profileName, chosen, SwitchToAfter: true));
+        }
+        finally
+        {
+            _isPromptingUnsorted = false;
+        }
+    }
+
+    private void OnError(ErrorUpdate u) =>
+        ToastService.ShowError(u.Message);
+
+    private void OnNotification(NotificationUpdate u)
+    {
+        var level = u.Level?.ToLowerInvariant() switch
+        {
+            "error" => ToastLevel.Error,
+            "warning" => ToastLevel.Warning,
+            _ => ToastLevel.Info
+        };
+        ToastService.Show(u.Message, level);
+    }
+
+    private void OnGlobalConfig(GlobalConfigUpdate u)
+    {
+        if (_startupUpdateChecked) return;
+        _startupUpdateChecked = true;
+
+        var channel = u.UpdateChannel;
+        string skipped = u.SkippedUpdateVersion ?? "";
+        bool autoCheck = u.CheckForUpdatesOnStartup;
+
+        _ = Task.Run(async () =>
+        {
+            var result = await UpdateCheckerService.CheckAsync(channel);
+            if (result.IsUpdateAvailable)
+            {
+                Post(() =>
+                {
+                    Settings.ApplyUpdateResult(result);
+                    bool isSkipped = !string.IsNullOrWhiteSpace(skipped) &&
+                                     string.Equals(result.LatestVersion, skipped, StringComparison.OrdinalIgnoreCase);
+                    if (autoCheck && !isSkipped)
+                    {
+                        var dialog = new UpdateAvailableDialogViewModel(
+                            result.LatestVersion,
+                            result.ReleaseUrl ?? "",
+                            this,
+                            this,
+                            result.DownloadZipUrl,
+                            result.ReleaseNotes,
+                            result.DownloadSha256,
+                            showSkipButton: true);
+                        _ = ShowDialogAsync(dialog);
+                    }
+                });
             }
         });
+    }
 
     private void OnLogMessage(LogMessageUpdate u) =>
         Post(() =>

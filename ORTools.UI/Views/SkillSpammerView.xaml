@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:vm="clr-namespace:ORTools.UI.ViewModels" xmlns:helpers="clr-namespace:ORTools.UI.Helpers"
+             xmlns:vm="clr-namespace:ORTools.UI.ViewModels"
+             xmlns:views="clr-namespace:ORTools.UI.Views"
+             xmlns:helpers="clr-namespace:ORTools.UI.Helpers"
              mc:Ignorable="d"
              d:DesignHeight="300" d:DesignWidth="600"
              d:DataContext="{d:DesignInstance Type=vm:SkillSpammerViewModel}">
@@ -160,7 +162,7 @@
                 Background="Transparent"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom">
-            <Image Source="{Binding QuestImageSource}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" RenderOptions.EdgeMode="Aliased" />
+            <views:OsroQuestsLogoView Variant="{Binding QuestBannerVariant}" Width="150" />
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <Border Background="Transparent">

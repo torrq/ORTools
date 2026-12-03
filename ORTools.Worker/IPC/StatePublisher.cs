@@ -18,6 +18,14 @@ public sealed class StatePublisher : IDisposable
     
     private HpSpUpdate? _lastHpSp;
     private CharacterUpdate? _lastCharacter;
+    private CharacterInfoUpdate? _lastCharacterInfo;
+
+    // Preserves non-zero + bonus stats across brief teleport / map-load blanks (5s hold)
+    private string _bonusCacheIdentity = string.Empty;
+    private long _bonusCacheTick;
+    private int[]? _cachedPrimaryBonuses;
+    private (int atk, int matk, int def, int mdef, int flee, int aspd, int walk)? _cachedSecondaryBonuses;
+    private const long BonusHoldMs = 5000;
 
     public event Action<string>? CharacterChanged;
 
@@ -98,11 +106,22 @@ public sealed class StatePublisher : IDisposable
     private async Task CharacterLoop(CancellationToken ct)
     {
         string lastReportedName = string.Empty;
+        long lastStatsVersion = -1;
+        long lastStatsSeconds = -1;
 
         while (!ct.IsCancellationRequested)
         {
             try
             {
+                long curStatsVersion = SessionStats.Version;
+                long curStatsSeconds = SessionStats.GetActiveSeconds();
+                if (curStatsVersion != lastStatsVersion || (SessionStats.IsActive && curStatsSeconds != lastStatsSeconds))
+                {
+                    lastStatsVersion = curStatsVersion;
+                    lastStatsSeconds = curStatsSeconds;
+                    await _broadcastMsg(SessionStats.BuildUpdate());
+                }
+
                 var client = ClientSingleton.GetClient();
                 if (client?.Process != null && !client.Process.HasExited && client.IsLoggedIn)
                 {
@@ -155,16 +174,105 @@ public sealed class StatePublisher : IDisposable
                             _lastCharacter = newChar;
                             await _broadcastMsg(newChar);
                         }
+
+                        uint zeny = client.ReadZeny();
+                        string identity = $"{client.Process.Id}:{name}";
+                        var newInfo = BuildStabilizedInfo(identity, j, zeny);
+
+                        if (_lastCharacterInfo != newInfo)
+                        {
+                            _lastCharacterInfo = newInfo;
+                            await _broadcastMsg(newInfo);
+                        }
                     }
                 }
                 else
                 {
                     lastReportedName = string.Empty;
+                    ClearBonusCache();
+                    if (_lastCharacterInfo is { IsConnected: true })
+                    {
+                        _lastCharacterInfo = new CharacterInfoUpdate(
+                            false,
+                            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                            0, 0, 0, 0, 0, 0, 0, 0,
+                            0, 0, 0, 0, 0, 0, 0, 0, 0);
+                        await _broadcastMsg(_lastCharacterInfo);
+                    }
                 }
             }
             catch (Exception ex) { DebugLogger.Debug($"[StatePublisher.Character] {ex.Message}"); }
 
             try { await Task.Delay(1000, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
         }
+    }
+
+    private void ClearBonusCache()
+    {
+        _bonusCacheIdentity = string.Empty;
+        _cachedPrimaryBonuses = null;
+        _cachedSecondaryBonuses = null;
+    }
+
+    private CharacterInfoUpdate BuildStabilizedInfo(string identity, Client.JobSnapshot j, uint zeny)
+    {
+        if (_bonusCacheIdentity != identity)
+        {
+            _bonusCacheIdentity = identity;
+            _cachedPrimaryBonuses = null;
+            _cachedSecondaryBonuses = null;
+        }
+
+        long now = Environment.TickCount64;
+        bool cacheValid = now - _bonusCacheTick <= BonusHoldMs;
+
+        int strB = j.StrBonus, agiB = j.AgiBonus, vitB = j.VitBonus,
+            intB = j.IntBonus, dexB = j.DexBonus, lukB = j.LukBonus;
+        int atkB = j.AtkBonus, matkB = j.MatkBonus, defB = j.DefBonus,
+            mdefB = j.MdefBonus, fleeB = j.FleeBonus;
+        int aspd = j.Aspd, walk = j.WalkSpeed;
+
+        bool primaryBlank = strB == 0 && agiB == 0 && vitB == 0 && intB == 0 && dexB == 0 && lukB == 0;
+        bool secondaryBlank = atkB == 0 && matkB == 0 && defB == 0 && mdefB == 0 && fleeB == 0;
+
+        if (primaryBlank && cacheValid && _cachedPrimaryBonuses is { Length: 6 } p)
+        {
+            strB = p[0]; agiB = p[1]; vitB = p[2]; intB = p[3]; dexB = p[4]; lukB = p[5];
+        }
+        else if (!primaryBlank)
+        {
+            _cachedPrimaryBonuses = new[] { strB, agiB, vitB, intB, dexB, lukB };
+            _bonusCacheTick = now;
+        }
+
+        if (secondaryBlank && cacheValid && _cachedSecondaryBonuses is { } s)
+        {
+            atkB = s.atk; matkB = s.matk; defB = s.def; mdefB = s.mdef; fleeB = s.flee;
+            if (aspd <= 0 && s.aspd > 0) aspd = s.aspd;
+            if (walk <= 0 && s.walk > 0) walk = s.walk;
+        }
+        else if (!secondaryBlank)
+        {
+            _cachedSecondaryBonuses = (atkB, matkB, defB, mdefB, fleeB, aspd, walk);
+            _bonusCacheTick = now;
+        }
+
+        return new CharacterInfoUpdate(
+            IsConnected: true,
+            StrBase: j.StrBase, StrBonus: strB,
+            AgiBase: j.AgiBase, AgiBonus: agiB,
+            VitBase: j.VitBase, VitBonus: vitB,
+            IntBase: j.IntBase, IntBonus: intB,
+            DexBase: j.DexBase, DexBonus: dexB,
+            LukBase: j.LukBase, LukBonus: lukB,
+            AtkBase: j.AtkBase, AtkBonus: atkB,
+            MatkBase: j.MatkBase, MatkBonus: matkB,
+            DefBase: j.DefBase, DefBonus: defB,
+            MdefBase: j.MdefBase, MdefBonus: mdefB,
+            Hit: j.Hit, Critical: j.Critical,
+            FleeBase: j.FleeBase, FleeBonus: fleeB,
+            Aspd: aspd, WalkSpeed: walk,
+            StatusPoints: j.StatusPoints, SkillPoints: j.SkillPoints,
+            Zeny: zeny);
     }
 }

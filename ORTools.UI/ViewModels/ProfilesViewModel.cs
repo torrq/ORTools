@@ -25,16 +25,50 @@ public partial class ProfileItemViewModel : ObservableObject
 
     public bool HasHotkey => !string.IsNullOrWhiteSpace(Hotkey) && !Hotkey.Equals("None", StringComparison.OrdinalIgnoreCase);
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNote))]
+    private string _note = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasColor))]
+    private string _color = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUnsorted))]
+    private ProfileServerTag _serverTag = ProfileServerTag.Unsorted;
+
+    public bool IsUnsorted => ServerTag == ProfileServerTag.Unsorted;
+
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+    public bool HasColor => !string.IsNullOrWhiteSpace(Color);
+
     public ObservableCollection<string> LinkedCharacters { get; } = new();
 
     public bool HasLinkedCharacters => LinkedCharacters.Count > 0;
     public string LinkedCharactersSummary => string.Join(", ", LinkedCharacters);
 
-    public ProfileItemViewModel(string name, bool isCurrent, string hotkey, IEnumerable<string>? linkedChars)
+    public void SyncLinkedCharacters(IEnumerable<string>? linkedChars)
+    {
+        var sorted = linkedChars?.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList() ?? new List<string>();
+        if (LinkedCharacters.SequenceEqual(sorted, StringComparer.Ordinal))
+            return;
+
+        LinkedCharacters.Clear();
+        foreach (var c in sorted)
+            LinkedCharacters.Add(c);
+
+        OnPropertyChanged(nameof(HasLinkedCharacters));
+        OnPropertyChanged(nameof(LinkedCharactersSummary));
+    }
+
+    public ProfileItemViewModel(string name, bool isCurrent, string hotkey, IEnumerable<string>? linkedChars, string note = "", string color = "", ProfileServerTag serverTag = ProfileServerTag.Unsorted)
     {
         _name = name;
         _isCurrent = isCurrent;
         _hotkey = string.IsNullOrWhiteSpace(hotkey) ? "None" : hotkey;
+        _note = note ?? "";
+        _color = color ?? "";
+        _serverTag = serverTag;
         if (linkedChars != null)
         {
             foreach (var c in linkedChars.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
@@ -48,9 +82,46 @@ public partial class ProfilesViewModel : ObservableObject
     private readonly WorkerService _worker;
     private readonly IDialogService _dialogService;
     private bool _suppressUpdates;
+    private bool _isNoteDirty;
+    private string? _dirtyProfileName;
+    private string _dirtyNoteText = "";
+    private string _dirtyNoteColor = "";
+    private string _savedSelectedNote = "";
+    private ProfileServerTag _lastCreatedProfileTag = ProfileServerTag.HR;
+
+    /// <summary>
+    /// Raised when the selected profile's note changes from profile selection or external reload,
+    /// allowing the view's unbound NoteTextBox to sync cleanly when not focused.
+    /// </summary>
+    public event Action? SelectedNoteSyncRequested;
 
     [ObservableProperty]
     private ObservableCollection<ProfileItemViewModel> _profileList = new();
+
+    public ObservableCollection<ProfileItemViewModel> HrProfiles { get; } = new();
+    public ObservableCollection<ProfileItemViewModel> MrProfiles { get; } = new();
+    public ObservableCollection<ProfileItemViewModel> UnsortedProfiles { get; } = new();
+
+    public bool HasUnsortedProfiles => UnsortedProfiles.Count > 0;
+
+    [ObservableProperty] private bool _isHrExpanded = true;
+    [ObservableProperty] private bool _isMrExpanded = true;
+    [ObservableProperty] private bool _isUnsortedExpanded = true;
+
+    partial void OnIsHrExpandedChanged(bool value)
+    {
+        if (!_suppressUpdates) _worker.Send(new SetProfileGroupCollapsedCommand(ProfileServerTag.HR, !value));
+    }
+
+    partial void OnIsMrExpandedChanged(bool value)
+    {
+        if (!_suppressUpdates) _worker.Send(new SetProfileGroupCollapsedCommand(ProfileServerTag.MR, !value));
+    }
+
+    partial void OnIsUnsortedExpandedChanged(bool value)
+    {
+        if (!_suppressUpdates) _worker.Send(new SetProfileGroupCollapsedCommand(ProfileServerTag.Unsorted, !value));
+    }
 
     [ObservableProperty]
     private string _currentProfile = "Default";
@@ -66,6 +137,18 @@ public partial class ProfilesViewModel : ObservableObject
 
     [ObservableProperty]
     private string _activeCharacterName = "";
+
+    [ObservableProperty]
+    private string _selectedProfileNote = "";
+
+    [ObservableProperty]
+    private string _selectedProfileColor = "";
+
+    public string[] PresetColors { get; } =
+    {
+        "#EF4444", "#F97316", "#EAB308", "#10B981",
+        "#06B6D4", "#3B82F6", "#8B5CF6", "#EC4899"
+    };
 
     public ProfilesViewModel(WorkerService worker, IDialogService dialogService)
     {
@@ -89,37 +172,247 @@ public partial class ProfilesViewModel : ObservableObject
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             _suppressUpdates = true;
-            string? previouslySelected = SelectedProfile?.Name;
-            CurrentProfile = u.CurrentProfile;
-            AutoSwitchProfileByChar = u.AutoSwitchProfileByChar;
-
-            var newList = new ObservableCollection<ProfileItemViewModel>();
-            foreach (var p in u.Profiles)
+            try
             {
-                string hk = "None";
-                if (u.ProfileHotkeys != null)
+                string? previouslySelected = SelectedProfile?.Name;
+                CurrentProfile = u.CurrentProfile;
+                AutoSwitchProfileByChar = u.AutoSwitchProfileByChar;
+                IsHrExpanded = !u.HrCollapsed;
+                IsMrExpanded = !u.MrCollapsed;
+                IsUnsortedExpanded = !u.UnsortedCollapsed;
+                _lastCreatedProfileTag = u.LastCreatedProfileTag == ProfileServerTag.MR ? ProfileServerTag.MR : ProfileServerTag.HR;
+
+                var incomingNames = new HashSet<string>(u.Profiles, StringComparer.OrdinalIgnoreCase);
+                for (int i = ProfileList.Count - 1; i >= 0; i--)
                 {
-                    var match = u.ProfileHotkeys.FirstOrDefault(k => string.Equals(k.Key, p, StringComparison.OrdinalIgnoreCase));
-                    if (!string.IsNullOrWhiteSpace(match.Value)) hk = match.Value;
+                    if (!incomingNames.Contains(ProfileList[i].Name))
+                        ProfileList.RemoveAt(i);
                 }
 
-                List<string>? chars = null;
-                if (u.LinkedCharacters != null)
+                for (int targetIndex = 0; targetIndex < u.Profiles.Count; targetIndex++)
                 {
-                    var match = u.LinkedCharacters.FirstOrDefault(k => string.Equals(k.Key, p, StringComparison.OrdinalIgnoreCase));
-                    chars = match.Value;
+                    string p = u.Profiles[targetIndex];
+                    string hk = "None";
+                    if (u.ProfileHotkeys != null)
+                    {
+                        var match = u.ProfileHotkeys.FirstOrDefault(k => string.Equals(k.Key, p, StringComparison.OrdinalIgnoreCase));
+                        if (!string.IsNullOrWhiteSpace(match.Value)) hk = match.Value;
+                    }
+
+                    List<string>? chars = null;
+                    if (u.LinkedCharacters != null)
+                    {
+                        var match = u.LinkedCharacters.FirstOrDefault(k => string.Equals(k.Key, p, StringComparison.OrdinalIgnoreCase));
+                        chars = match.Value;
+                    }
+
+                    string note = "";
+                    string color = "";
+                    if (u.ProfileMeta != null)
+                    {
+                        var metaMatch = u.ProfileMeta.FirstOrDefault(k => string.Equals(k.Key, p, StringComparison.OrdinalIgnoreCase));
+                        if (metaMatch.Value != null)
+                        {
+                            note = metaMatch.Value.Note ?? "";
+                            color = metaMatch.Value.Color ?? "";
+                        }
+                    }
+
+                    ProfileServerTag serverTag = ProfileServerTag.Unsorted;
+                    if (u.ProfileTags != null && u.ProfileTags.TryGetValue(p, out var foundTag))
+                        serverTag = foundTag;
+
+                    bool keepLocalDirtyNote = _isNoteDirty && string.Equals(p, _dirtyProfileName, StringComparison.OrdinalIgnoreCase);
+
+                    int existingIndex = -1;
+                    for (int j = 0; j < ProfileList.Count; j++)
+                    {
+                        if (string.Equals(ProfileList[j].Name, p, StringComparison.OrdinalIgnoreCase))
+                        {
+                            existingIndex = j;
+                            break;
+                        }
+                    }
+
+                    if (existingIndex >= 0)
+                    {
+                        var item = ProfileList[existingIndex];
+                        if (existingIndex != targetIndex)
+                            ProfileList.Move(existingIndex, targetIndex);
+
+                        item.IsCurrent = string.Equals(p, u.CurrentProfile, StringComparison.OrdinalIgnoreCase);
+                        item.Hotkey = hk;
+                        item.Color = color;
+                        item.ServerTag = serverTag;
+                        if (!keepLocalDirtyNote)
+                            item.Note = note;
+                        item.SyncLinkedCharacters(chars);
+                    }
+                    else
+                    {
+                        ProfileList.Insert(targetIndex, new ProfileItemViewModel(
+                            p,
+                            string.Equals(p, u.CurrentProfile, StringComparison.OrdinalIgnoreCase),
+                            hk,
+                            chars,
+                            keepLocalDirtyNote ? _dirtyNoteText : note,
+                            color,
+                            serverTag));
+                    }
                 }
 
-                newList.Add(new ProfileItemViewModel(p, p == u.CurrentProfile, hk, chars));
+                SyncGroup(HrProfiles, ProfileList.Where(x => x.ServerTag == ProfileServerTag.HR));
+                SyncGroup(MrProfiles, ProfileList.Where(x => x.ServerTag == ProfileServerTag.MR));
+                SyncGroup(UnsortedProfiles, ProfileList.Where(x => x.ServerTag == ProfileServerTag.Unsorted));
+                OnPropertyChanged(nameof(HasUnsortedProfiles));
+
+                if (SelectedProfile == null || !ProfileList.Contains(SelectedProfile))
+                {
+                    SelectedProfile = ProfileList.FirstOrDefault(x => string.Equals(x.Name, previouslySelected, StringComparison.OrdinalIgnoreCase))
+                                   ?? ProfileList.FirstOrDefault(x => x.IsCurrent)
+                                   ?? ProfileList.FirstOrDefault();
+                }
+                else
+                {
+                    bool keepLocalDirtyNote = _isNoteDirty && string.Equals(SelectedProfile.Name, _dirtyProfileName, StringComparison.OrdinalIgnoreCase);
+                    if (!keepLocalDirtyNote)
+                    {
+                        _savedSelectedNote = SelectedProfile.Note;
+                        if (!string.Equals(SelectedProfileNote, SelectedProfile.Note, StringComparison.Ordinal))
+                        {
+                            SelectedProfileNote = SelectedProfile.Note;
+                            SelectedNoteSyncRequested?.Invoke();
+                        }
+                    }
+                    if (!string.Equals(SelectedProfileColor, SelectedProfile.Color, StringComparison.OrdinalIgnoreCase))
+                        SelectedProfileColor = SelectedProfile.Color;
+                }
             }
-            ProfileList = newList;
-
-            SelectedProfile = ProfileList.FirstOrDefault(x => x.Name == previouslySelected)
-                           ?? ProfileList.FirstOrDefault(x => x.IsCurrent)
-                           ?? ProfileList.FirstOrDefault();
-
-            _suppressUpdates = false;
+            finally
+            {
+                _suppressUpdates = false;
+            }
         });
+    }
+
+    partial void OnSelectedProfileChanging(ProfileItemViewModel? oldValue, ProfileItemViewModel? newValue)
+    {
+        if (!ReferenceEquals(oldValue, newValue) && _isNoteDirty)
+            FlushPendingNote();
+    }
+
+    partial void OnSelectedProfileChanged(ProfileItemViewModel? value)
+    {
+        bool prev = _suppressUpdates;
+        _suppressUpdates = true;
+        string nextNote = value?.Note ?? "";
+        string nextColor = value?.Color ?? "";
+        _savedSelectedNote = nextNote;
+        SelectedProfileNote = nextNote;
+        SelectedProfileColor = nextColor;
+        _suppressUpdates = prev;
+        SelectedNoteSyncRequested?.Invoke();
+    }
+
+    /// <summary>
+    /// Updates the in-memory note preview while the user types, without sending IPC commands
+    /// or letting worker echoes touch the focused TextBox.
+    /// </summary>
+    public void UpdateDraftNote(string rawText)
+    {
+        if (SelectedProfile == null) return;
+        string note = rawText ?? "";
+        bool prev = _suppressUpdates;
+        _suppressUpdates = true;
+        SelectedProfileNote = note;
+        _suppressUpdates = prev;
+
+        SelectedProfile.Note = note;
+        _isNoteDirty = true;
+        _dirtyProfileName = SelectedProfile.Name;
+        _dirtyNoteText = note;
+        _dirtyNoteColor = SelectedProfileColor;
+    }
+
+    /// <summary>
+    /// Reverts any unsaved note edit back to the last persisted value (e.g., on Escape).
+    /// </summary>
+    public string RevertDraftNote()
+    {
+        _isNoteDirty = false;
+        _dirtyProfileName = null;
+        if (SelectedProfile != null)
+            SelectedProfile.Note = _savedSelectedNote;
+
+        bool prev = _suppressUpdates;
+        _suppressUpdates = true;
+        SelectedProfileNote = _savedSelectedNote;
+        _suppressUpdates = prev;
+        return _savedSelectedNote;
+    }
+
+    /// <summary>
+    /// Persists any pending note edit to Config via WorkerCore (called on LostFocus, Enter, or profile switch).
+    /// </summary>
+    public void FlushPendingNote()
+    {
+        if (!_isNoteDirty || string.IsNullOrWhiteSpace(_dirtyProfileName)) return;
+
+        string target = _dirtyProfileName;
+        string trimmed = (_dirtyNoteText ?? "").Trim();
+        if (trimmed.Length > 80) trimmed = trimmed[..80];
+        string color = _dirtyNoteColor;
+
+        _isNoteDirty = false;
+        _dirtyProfileName = null;
+
+        if (SelectedProfile != null && string.Equals(SelectedProfile.Name, target, StringComparison.OrdinalIgnoreCase))
+        {
+            _savedSelectedNote = trimmed;
+            SelectedProfile.Note = trimmed;
+            bool prev = _suppressUpdates;
+            _suppressUpdates = true;
+            SelectedProfileNote = trimmed;
+            _suppressUpdates = prev;
+        }
+
+        _worker.Send(new SetProfileMetaCommand(target, trimmed, color));
+    }
+
+    [RelayCommand]
+    private void ClearProfileNote()
+    {
+        if (SelectedProfile == null) return;
+        _isNoteDirty = false;
+        _dirtyProfileName = null;
+        _savedSelectedNote = "";
+        SelectedProfile.Note = "";
+        bool prev = _suppressUpdates;
+        _suppressUpdates = true;
+        SelectedProfileNote = "";
+        _suppressUpdates = prev;
+        SelectedNoteSyncRequested?.Invoke();
+        _worker.Send(new SetProfileMetaCommand(SelectedProfile.Name, "", SelectedProfileColor));
+    }
+
+    [RelayCommand]
+    private void SelectProfileColor(string color)
+    {
+        if (SelectedProfile == null) return;
+        string next = string.IsNullOrEmpty(color) || string.Equals(SelectedProfileColor, color, StringComparison.OrdinalIgnoreCase)
+            ? ""
+            : color;
+        SelectedProfileColor = next;
+        SelectedProfile.Color = next;
+        if (_isNoteDirty && string.Equals(_dirtyProfileName, SelectedProfile.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            _dirtyNoteColor = next;
+            FlushPendingNote();
+        }
+        else
+        {
+            _worker.Send(new SetProfileMetaCommand(SelectedProfile.Name, (SelectedProfileNote ?? "").Trim(), next));
+        }
     }
 
     partial void OnAutoSwitchProfileByCharChanged(bool value)
@@ -207,7 +500,9 @@ public partial class ProfilesViewModel : ObservableObject
         var vm = new InputDialogViewModel(
             LanguageService.Get("S.Profiles.CreateTitle"),
             LanguageService.Get("S.Profiles.CreatePrompt"),
-            "");
+            "",
+            showServerTagSelector: true,
+            defaultServerTag: _lastCreatedProfileTag);
         await _dialogService.ShowDialogAsync(vm);
 
         var result = await vm.ResultTask;
@@ -215,7 +510,7 @@ public partial class ProfilesViewModel : ObservableObject
 
         if (result != null && !string.IsNullOrWhiteSpace(result))
         {
-            _worker.Send(new CreateProfileCommand(result));
+            _worker.Send(new CreateProfileCommand(result.Trim(), vm.SelectedServerTag));
         }
     }
 
@@ -224,10 +519,16 @@ public partial class ProfilesViewModel : ObservableObject
     {
         if (SelectedProfile == null) return;
 
+        var defaultTag = SelectedProfile.ServerTag == ProfileServerTag.Unsorted
+            ? _lastCreatedProfileTag
+            : SelectedProfile.ServerTag;
+
         var vm = new InputDialogViewModel(
             LanguageService.Get("S.Profiles.CopyTitle"),
             LanguageService.Get("S.Profiles.CopyPrompt"),
-            $"{SelectedProfile.Name} (1)");
+            $"{SelectedProfile.Name} (1)",
+            showServerTagSelector: true,
+            defaultServerTag: defaultTag);
         await _dialogService.ShowDialogAsync(vm);
 
         var result = await vm.ResultTask;
@@ -235,7 +536,7 @@ public partial class ProfilesViewModel : ObservableObject
 
         if (result != null && !string.IsNullOrWhiteSpace(result))
         {
-            _worker.Send(new CopyProfileCommand(SelectedProfile.Name, result));
+            _worker.Send(new CopyProfileCommand(SelectedProfile.Name, result.Trim(), vm.SelectedServerTag));
         }
     }
 
@@ -296,4 +597,42 @@ public partial class ProfilesViewModel : ObservableObject
             _worker.Send(new DeleteProfileCommand(SelectedProfile.Name));
         }
     }
+
+    private static void SyncGroup(ObservableCollection<ProfileItemViewModel> target, IEnumerable<ProfileItemViewModel> items)
+    {
+        var desired = items.ToList();
+        if (target.SequenceEqual(desired)) return;
+        target.Clear();
+        foreach (var item in desired) target.Add(item);
+    }
+
+    [RelayCommand]
+    private void TagAsHr(ProfileItemViewModel? item)
+    {
+        var target = item ?? SelectedProfile;
+        if (target == null) return;
+        _worker.Send(new TagProfileCommand(target.Name, ProfileServerTag.HR));
+    }
+
+    [RelayCommand]
+    private void TagAsMr(ProfileItemViewModel? item)
+    {
+        var target = item ?? SelectedProfile;
+        if (target == null) return;
+        _worker.Send(new TagProfileCommand(target.Name, ProfileServerTag.MR));
+    }
+
+    [RelayCommand]
+    private void TagAsUnsorted(ProfileItemViewModel? item)
+    {
+        var target = item ?? SelectedProfile;
+        if (target == null) return;
+        _worker.Send(new TagProfileCommand(target.Name, ProfileServerTag.Unsorted));
+    }
+
+    [RelayCommand]
+    private void TagAllUnsortedAsHr() => _worker.Send(new TagAllUnsortedCommand(ProfileServerTag.HR));
+
+    [RelayCommand]
+    private void TagAllUnsortedAsMr() => _worker.Send(new TagAllUnsortedCommand(ProfileServerTag.MR));
 }

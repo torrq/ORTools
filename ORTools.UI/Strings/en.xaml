@@ -10,6 +10,7 @@
 
     <!-- Tab Headers -->
     <sys:String x:Key="S.Tab.Misc">Misc</sys:String>
+    <sys:String x:Key="S.Tab.Info">Info</sys:String>
     <sys:String x:Key="S.Tab.About">About</sys:String>
 
     <!-- Main Window -->
@@ -63,12 +64,12 @@
     <sys:String x:Key="S.AutoOff.StopGameClient">Stop Game Client</sys:String>
 
     <!-- Profiles -->
-    <sys:String x:Key="S.Profiles.Create">Create Profile</sys:String>
-    <sys:String x:Key="S.Profiles.Rename">Rename Profile</sys:String>
-    <sys:String x:Key="S.Profiles.Copy">Copy Profile</sys:String>
-    <sys:String x:Key="S.Profiles.Import">Import Profile</sys:String>
-    <sys:String x:Key="S.Profiles.Export">Export Profile</sys:String>
-    <sys:String x:Key="S.Profiles.Delete">Delete Profile</sys:String>
+    <sys:String x:Key="S.Profiles.Create">Create</sys:String>
+    <sys:String x:Key="S.Profiles.Rename">Rename</sys:String>
+    <sys:String x:Key="S.Profiles.Copy">Copy</sys:String>
+    <sys:String x:Key="S.Profiles.Import">Import</sys:String>
+    <sys:String x:Key="S.Profiles.Export">Export</sys:String>
+    <sys:String x:Key="S.Profiles.Delete">Delete</sys:String>
     <sys:String x:Key="S.Profiles.SwitchHotkey">Switch Hotkey:</sys:String>
     <sys:String x:Key="S.Profiles.HotkeyHint">Press a key or Ctrl/Alt/Shift + key (Esc/Backspace to clear)</sys:String>
     <sys:String x:Key="S.Profiles.AutoSwitchChar">Auto-switch by character</sys:String>
@@ -76,6 +77,9 @@
     <sys:String x:Key="S.Profiles.LinkChar">+ Link Char</sys:String>
     <sys:String x:Key="S.Profiles.LinkCharTitle">Link Character</sys:String>
     <sys:String x:Key="S.Profiles.LinkCharPrompt">Enter character name to auto-load this profile:</sys:String>
+    <sys:String x:Key="S.Profiles.TagAndNote">Color &amp; Note:</sys:String>
+    <sys:String x:Key="S.Profiles.NotePlaceholder">Optional note for this profile...</sys:String>
+    <sys:String x:Key="S.Profiles.ClearColor">Clear color</sys:String>
 
     <!-- About -->
     <sys:String x:Key="S.About.Desc">A high-performance automation assistant for Oldschool RO.</sys:String>
@@ -202,10 +206,12 @@
     <sys:String x:Key="S.Dialog.Seconds">SECONDS</sys:String>
 
     <!-- Settings — Updates -->
+    <sys:String x:Key="S.Profiles.ActiveBadge">ACTIVE</sys:String>
     <sys:String x:Key="S.Settings.UpdatesTab">Updates</sys:String>
     <sys:String x:Key="S.Settings.UpdatesHeader">Application Updates</sys:String>
     <sys:String x:Key="S.Settings.UpdateCurrentVersion">Current version:</sys:String>
     <sys:String x:Key="S.Settings.CheckForUpdatesOnStartup">Check for updates on startup</sys:String>
+    <sys:String x:Key="S.Settings.IncludeBetaReleases">Include beta releases</sys:String>
     <sys:String x:Key="S.Settings.UpdateCheckButton">Check for Updates</sys:String>
     <sys:String x:Key="S.Settings.UpdateChecking">Checking...</sys:String>
     <sys:String x:Key="S.Settings.UpdateUpToDate">You're up to date!</sys:String>
@@ -217,6 +223,9 @@
     <sys:String x:Key="S.Dialog.UpdateAvailableMessage">A new version (v{0}) of OSRO Tools is available on GitHub.</sys:String>
     <sys:String x:Key="S.Dialog.DownloadUpdate">Download Update</sys:String>
     <sys:String x:Key="S.Dialog.UpdateAndRestart">Update &amp; Restart</sys:String>
+    <sys:String x:Key="S.Dialog.SkipVersion">Skip this version</sys:String>
+    <sys:String x:Key="S.Dialog.ReadFullNotes">Read full release notes →</sys:String>
+    <sys:String x:Key="S.Dialog.SkippedVersionToast">Skipped startup alert for v{0}.</sys:String>
     <sys:String x:Key="S.Dialog.OpenInBrowser">Open release page in browser</sys:String>
     <sys:String x:Key="S.Keybinds.Title">Keybind Overview</sys:String>
     <sys:String x:Key="S.Keybinds.Summary">Profile: {0} ({1} active binds)</sys:String>
@@ -224,6 +233,38 @@
     <sys:String x:Key="S.Keybinds.Paused">Paused</sys:String>
     <sys:String x:Key="S.Keybinds.SharedTooltip">Shared across multiple features</sys:String>
     <sys:String x:Key="S.Keybinds.JumpToTab">Go to tab</sys:String>
+    <sys:String x:Key="S.Keybinds.ConflictHeader">Shared key ({0}):</sys:String>
+    <sys:String x:Key="S.Info.Section">Info</sys:String>
+    <sys:String x:Key="S.Info.NotConnected">No character logged in.</sys:String>
+    <sys:String x:Key="S.Info.CopyStats">Copy Stats</sys:String>
+    <sys:String x:Key="S.Info.Copied">Copied!</sys:String>
+    <sys:String x:Key="S.Info.StatCommands">Stat Commands</sys:String>
+    <sys:String x:Key="S.Info.CopyCommands">Copy Commands</sys:String>
+    <sys:String x:Key="S.Profiles.GroupHR">Highrate (HR)</sys:String>
+    <sys:String x:Key="S.Profiles.GroupMR">Midrate (MR)</sys:String>
+    <sys:String x:Key="S.Profiles.GroupUnsorted">Unsorted</sys:String>
+    <sys:String x:Key="S.Profiles.TagHR">Tag as HR</sys:String>
+    <sys:String x:Key="S.Profiles.TagMR">Tag as MR</sys:String>
+    <sys:String x:Key="S.Profiles.TagUnsorted">Move to Unsorted</sys:String>
+    <sys:String x:Key="S.Profiles.UnsortedPromptTitle">Select Profile Mode</sys:String>
+    <sys:String x:Key="S.Profiles.UnsortedPromptMsg">"{0}" is unsorted. Choose its server mode to continue:</sys:String>
+    <sys:String x:Key="S.Profiles.AllToHR">All → HR</sys:String>
+    <sys:String x:Key="S.Profiles.AllToMR">All → MR</sys:String>
+    <sys:String x:Key="S.Profiles.BulkPromptTitle">Sort Unsorted Profiles</sys:String>
+    <sys:String x:Key="S.Profiles.BulkPromptMsg">You have {0} unsorted profiles. Move all of them to Highrate (HR) or Midrate (MR)?</sys:String>
+    <sys:String x:Key="S.Profiles.DontShowAgain">Don't show this again</sys:String>
+    <sys:String x:Key="S.Stats.Section">Stats</sys:String>
+    <sys:String x:Key="S.Stats.ActiveUptime">Active time:</sys:String>
+    <sys:String x:Key="S.Stats.Reset">Reset</sys:String>
+    <sys:String x:Key="S.Stats.HpPots">HP Pots</sys:String>
+    <sys:String x:Key="S.Stats.SpPots">SP Pots</sys:String>
+    <sys:String x:Key="S.Stats.BuffsCast">Buffs Cast</sys:String>
+    <sys:String x:Key="S.Stats.DebuffsCured">Debuffs Cured</sys:String>
+    <sys:String x:Key="S.Stats.HpByKey">HP Pots by Key</sys:String>
+    <sys:String x:Key="S.Stats.SpByKey">SP Pots by Key</sys:String>
+    <sys:String x:Key="S.Stats.BuffBreakdown">Buffs Cast Breakdown</sys:String>
+    <sys:String x:Key="S.Stats.DebuffBreakdown">Debuffs Cured Breakdown</sys:String>
+    <sys:String x:Key="S.Stats.Empty">No activity recorded yet.</sys:String>
     <sys:String x:Key="S.Dialog.DisableAutoCheck">Don't check on startup</sys:String>
     <sys:String x:Key="S.Dialog.AutoCheckDisabledTitle">Auto-Checking Disabled</sys:String>
     <sys:String x:Key="S.Dialog.AutoCheckDisabledDesc1">Startup update checks have been disabled. You can re-enable this anytime under </sys:String>

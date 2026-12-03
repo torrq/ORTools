@@ -1,4 +1,6 @@
 using System.Windows.Controls;
+using ORTools.UI.Helpers;
+using ORTools.UI.ViewModels;
 
 namespace ORTools.UI.Views;
 
@@ -11,33 +13,33 @@ public partial class SettingsView : UserControl
 
     private void SongRows_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (sender is TextBox tb && DataContext is ViewModels.SettingsViewModel vm)
+        if (sender is TextBox tb && DataContext is SettingsViewModel vm)
         {
-            Helpers.InputHelper.HandleNumericUpDown(tb, e, 1, 100, 1, newVal => vm.SongRows = newVal);
+            InputHelper.HandleNumericUpDown(tb, e, 1, 100, 1, newVal => vm.SongRows = newVal);
         }
     }
 
     private void MacroSwitchRows_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (sender is TextBox tb && DataContext is ViewModels.SettingsViewModel vm)
+        if (sender is TextBox tb && DataContext is SettingsViewModel vm)
         {
-            Helpers.InputHelper.HandleNumericUpDown(tb, e, 1, 100, 1, newVal => vm.MacroSwitchRows = newVal);
+            InputHelper.HandleNumericUpDown(tb, e, 1, 100, 1, newVal => vm.MacroSwitchRows = newVal);
         }
     }
 
     private void AtkDefRows_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (sender is TextBox tb && DataContext is ViewModels.SettingsViewModel vm)
+        if (sender is TextBox tb && DataContext is SettingsViewModel vm)
         {
-            Helpers.InputHelper.HandleNumericUpDown(tb, e, 1, 100, 1, newVal => vm.AtkDefRows = newVal);
+            InputHelper.HandleNumericUpDown(tb, e, 1, 100, 1, newVal => vm.AtkDefRows = newVal);
         }
     }
 
     private void DefaultToggleKey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (sender is TextBox tb && DataContext is ViewModels.SettingsViewModel vm)
+        if (sender is TextBox tb && DataContext is SettingsViewModel vm)
         {
-            Helpers.InputHelper.HandleKeyInput(tb, e, newKey => vm.DefaultToggleStateKey = newKey, "Settings_DefaultToggleKey");
+            InputHelper.HandleKeyInput(tb, e, newKey => vm.DefaultToggleStateKey = newKey, "Settings_DefaultToggleKey");
         }
     }
 

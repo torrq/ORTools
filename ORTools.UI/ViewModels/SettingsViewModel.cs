@@ -57,8 +57,19 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _hasUpdate;
     [ObservableProperty] private string _downloadUrl = "";
     [ObservableProperty] private string _directZipUrl = "";
+    [ObservableProperty] private bool _includeBetaReleases = AppConfig.preRelease;
+    [ObservableProperty] private string _skippedUpdateVersion = "";
 
-    public string CurrentVersionText => $"v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(2)}";
+    public string CurrentVersionText
+    {
+        get
+        {
+            string ver = $"v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(2)}";
+            return AppConfig.preRelease && !string.IsNullOrWhiteSpace(AppConfig.preReleaseTag)
+                ? $"{ver} ({AppConfig.preReleaseTag})"
+                : ver;
+        }
+    }
 
     public ThemeMode[] ThemeModes => ThemeService.GetAvailableThemes();
     public Language[]  Languages  => new[] { Language.English, Language.Filipino };
@@ -221,6 +232,8 @@ public partial class SettingsViewModel : ObservableObject
             CustomThemeColor = update.CustomThemeColor;
             HoldMultiKeyMode = update.HoldMultiKeyMode;
             AutopotPriorityMode = update.AutopotPriorityMode;
+            IncludeBetaReleases = update.UpdateChannel == UpdateChannel.Beta;
+            SkippedUpdateVersion = update.SkippedUpdateVersion ?? "";
             OnPropertyChanged(nameof(IsRoundRobinMode));
             OnPropertyChanged(nameof(IsLastPressedMode));
             OnPropertyChanged(nameof(IsLowestThresholdPriority));
@@ -373,6 +386,24 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnPauseAutoOffTimerOnDisableChanged(bool value) => SendProfileUpdate();
     partial void OnKeepDeadClientInfoChanged(bool value) => SendProfileUpdate();
 
+    partial void OnIncludeBetaReleasesChanged(bool value)
+    {
+        if (_worker.ConnectionStatus != WorkerService.Status.Connected || _suppressUpdates) return;
+        _worker.Send(new SetUpdatePrefsCommand(value ? UpdateChannel.Beta : UpdateChannel.Stable, SkippedUpdateVersion));
+    }
+
+    public void SkipVersion(string version)
+    {
+        string normalized = version?.Trim() ?? "";
+        SkippedUpdateVersion = normalized;
+        if (_worker.ConnectionStatus == WorkerService.Status.Connected)
+        {
+            _worker.Send(new SetUpdatePrefsCommand(
+                IncludeBetaReleases ? UpdateChannel.Beta : UpdateChannel.Stable,
+                normalized));
+        }
+    }
+
     private void SendGlobalUpdate()
     {
         if (_worker.ConnectionStatus != WorkerService.Status.Connected || _suppressUpdates) return;
@@ -501,7 +532,8 @@ public partial class SettingsViewModel : ObservableObject
         IsCheckingForUpdates = true;
         UpdateStatusText = LanguageService.Get("S.Settings.UpdateChecking");
 
-        var result = await UpdateCheckerService.CheckAsync(forceRefresh: true);
+        var channel = IncludeBetaReleases ? UpdateChannel.Beta : UpdateChannel.Stable;
+        var result = await UpdateCheckerService.CheckAsync(channel, forceRefresh: true);
         ApplyUpdateResult(result);
 
         IsCheckingForUpdates = false;
@@ -524,7 +556,10 @@ public partial class SettingsViewModel : ObservableObject
                 _lastUpdateResult.ReleaseUrl ?? "",
                 _mainWindow,
                 _mainWindow,
-                _lastUpdateResult.DownloadZipUrl);
+                _lastUpdateResult.DownloadZipUrl,
+                _lastUpdateResult.ReleaseNotes,
+                _lastUpdateResult.DownloadSha256,
+                showSkipButton: false);
             _ = _mainWindow.ShowDialogAsync(dialog);
             return;
         }

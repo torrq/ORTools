@@ -196,6 +196,12 @@ namespace ORTools.Worker
                                     if (pressedKeysThisCycle.Add(statusList.Key))
                                     {
                                         this.UseStatusRecovery(statusList.Key);
+                                        SessionStats.RecordDebuffCured(statusList.Name switch
+                                        {
+                                            "GreenPotion" => "Green Potion",
+                                            "RoyalJelly" => "Royal Jelly",
+                                            _ => statusList.Name
+                                        });
                                         DebugLogger.Debug($"StatusRecovery: Used {statusList.Name} for status {status}");
                                     }
                                     break; // Handled by highest priority matching list

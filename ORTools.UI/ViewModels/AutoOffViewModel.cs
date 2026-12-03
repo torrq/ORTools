@@ -56,6 +56,21 @@ public sealed partial class AutoOffViewModel : ViewModelBase
 
         _worker.AutoOffConfigReceived += OnConfigReceived;
         _worker.AutoOffTimerStateReceived += OnTimerStateReceived;
+        _worker.AppStateReceived += OnAppStateReceived;
+    }
+
+    private int _lastQuickButtonMode = -1;
+
+    private void OnAppStateReceived(AppStateUpdate update)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_lastQuickButtonMode != update.ServerMode)
+            {
+                _lastQuickButtonMode = update.ServerMode;
+                UpdateQuickButtons();
+            }
+        });
     }
 
     private void UpdateQuickButtons()
@@ -154,7 +169,20 @@ public sealed partial class AutoOffViewModel : ViewModelBase
     }
 
     partial void OnAutoOffOverweightChanged(bool value) => SendUpdate();
-    partial void OnAutoOffOverweightModeChanged(int value) => SendUpdate();
+    partial void OnAutoOffOverweightModeChanged(int value)
+    {
+        if (value < 50)
+        {
+            AutoOffOverweightMode = 50;
+            return;
+        }
+        if (value > 90)
+        {
+            AutoOffOverweightMode = 90;
+            return;
+        }
+        SendUpdate();
+    }
     partial void OnAutoOffKey1Changed(string value) => SendUpdate();
     partial void OnAutoOffKey2Changed(string value) => SendUpdate();
     partial void OnAutoOffKillClientChanged(bool value) => SendUpdate();

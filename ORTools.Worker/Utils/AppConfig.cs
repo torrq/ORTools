@@ -24,11 +24,13 @@ public static class AppConfig
     public static bool IsHighRate => ServerMode == 1;
     public static bool SupportsFishing => IsMidRate;
 
-    public static bool   preRelease    = false;
-    public static string preReleaseTag = "";
+    public static bool   preRelease    = true;
+    public static string preReleaseTag = "BETA-3";
 
     // ── File paths ────────────────────────────────────────────────────────────
-    public static string ProfileFolder = "Profiles\\";
+    public static string ProfileFolder   = "Profiles\\";
+    public static string ProfileHrFolder => System.IO.Path.Combine(ProfileFolder, "HR");
+    public static string ProfileMrFolder => System.IO.Path.Combine(ProfileFolder, "MR");
     public static string ConfigFolder  = "Config\\";
     public static string ConfigFile    = ConfigFolder + "config.json";
 

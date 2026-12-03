@@ -43,7 +43,7 @@ public static class ProcessManager
                     }
                     catch { }
 
-                    result.Add(new ProcessEntry(id, displayName));
+                    result.Add(new ProcessEntry(id, displayName, server.ServerMode));
                 }
             }
             catch (Exception ex)

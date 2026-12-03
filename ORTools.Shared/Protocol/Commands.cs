@@ -20,10 +20,10 @@ public record UpdateToggleKeyCommand(string Key) : IIpcMessage
 public sealed record SwitchProfileCommand(string ProfileName, bool PreserveActiveState = false) : IIpcMessage
 ;
 
-public sealed record CreateProfileCommand(string ProfileName) : IIpcMessage
+public sealed record CreateProfileCommand(string ProfileName, ProfileServerTag Tag = ProfileServerTag.Unsorted) : IIpcMessage
 ;
 
-public sealed record CopyProfileCommand(string SourceProfile, string NewProfileName) : IIpcMessage
+public sealed record CopyProfileCommand(string SourceProfile, string NewProfileName, ProfileServerTag Tag = ProfileServerTag.Unsorted) : IIpcMessage
 ;
 
 public sealed record RenameProfileCommand(string OldProfileName, string NewProfileName) : IIpcMessage
@@ -42,6 +42,27 @@ public sealed record SetAutoSwitchProfileByCharCommand(bool Enabled) : IIpcMessa
 ;
 
 public sealed record SetProfileHotkeyCommand(string ProfileName, string Hotkey) : IIpcMessage
+;
+
+public sealed record SetProfileMetaCommand(string ProfileName, string Note, string Color) : IIpcMessage
+;
+
+public sealed record TagProfileCommand(string ProfileName, ProfileServerTag Tag, bool SwitchToAfter = false) : IIpcMessage
+;
+
+public sealed record SetProfileGroupCollapsedCommand(ProfileServerTag Group, bool IsCollapsed) : IIpcMessage
+;
+
+public sealed record TagAllUnsortedCommand(ProfileServerTag Tag) : IIpcMessage
+;
+
+public sealed record SetSuppressBulkTagPromptCommand(bool Suppress) : IIpcMessage
+;
+
+public sealed record SetUpdatePrefsCommand(UpdateChannel Channel, string SkippedVersion) : IIpcMessage
+;
+
+public sealed record ResetSessionStatsCommand : IIpcMessage
 ;
 
 public sealed record ImportProfilesCommand(List<string> FilePaths) : IIpcMessage

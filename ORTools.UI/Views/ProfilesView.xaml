@@ -5,12 +5,227 @@
              Background="Transparent"
              AllowDrop="True"
              DragOver="ProfilesView_DragOver"
-             Drop="ProfilesView_Drop">
+             Drop="ProfilesView_Drop"
+             Unloaded="ProfilesView_Unloaded">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <DataTemplate x:Key="ProfileCardTemplate">
+            <Border x:Name="CardBorder" Cursor="Hand"
+                    Background="{DynamicResource ProfileCardBackgroundBrush}"
+                    BorderBrush="{DynamicResource ProfileCardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{DynamicResource S.Profiles.TagHR}"
+                                  Command="{Binding PlacementTarget.Tag.TagAsHrCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="{DynamicResource S.Profiles.TagMR}"
+                                  Command="{Binding PlacementTarget.Tag.TagAsMrCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="{DynamicResource S.Profiles.TagUnsorted}"
+                                  Command="{Binding PlacementTarget.Tag.TagAsUnsortedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                  CommandParameter="{Binding}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
+                <Grid>
+                    <Border x:Name="HoverOverlay" CornerRadius="4" Background="{DynamicResource AppTextBrush}" Opacity="0" IsHitTestVisible="False" />
+                    <Border x:Name="SelectedOverlay" CornerRadius="4" Background="{DynamicResource AppPrimaryBrush}" Opacity="0" IsHitTestVisible="False" />
+                    <Border x:Name="ActiveOverlay" CornerRadius="4" Background="{DynamicResource AppSuccessBrush}" Opacity="0" IsHitTestVisible="False" />
+
+                    <Border x:Name="ItemBorder" CornerRadius="4,0,0,4" BorderThickness="3,0,0,0" BorderBrush="Transparent" Padding="8,4" Background="Transparent">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE17F;"
+                                               FontSize="11.5" Foreground="{Binding Color}"
+                                               VerticalAlignment="Center" Margin="0,0,5,0"
+                                               Visibility="{Binding HasColor, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+                                                <Setter Property="FontStyle" Value="Normal" />
+                                                <Setter Property="FontWeight" Value="Normal" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Name}" Value="Default">
+                                                        <Setter Property="FontStyle" Value="Italic" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Border Grid.Column="2" Background="{DynamicResource AppSuccessBrush}"
+                                            CornerRadius="3" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="✓" FontSize="9" FontWeight="Bold" Foreground="White" Margin="0,0,3,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource S.Profiles.ActiveBadge}" FontSize="9.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock Text="{Binding Note}" FontSize="11"
+                                           Foreground="{DynamicResource AppSubtleBrush}" FontStyle="Italic"
+                                           TextTrimming="CharacterEllipsis" Margin="0,1,0,0"
+                                           Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" />
+
+                                <Grid Margin="0,1,0,0"
+                                      Visibility="{Binding HasLinkedCharacters, Converter={StaticResource BoolToVis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE19F;"
+                                               FontSize="10.5" Foreground="{DynamicResource AppSubtleBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding LinkedCharactersSummary}"
+                                               FontSize="11" Foreground="{DynamicResource AppSubtleBrush}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <!-- Quick HR / MR tag buttons for Unsorted profiles -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                            Visibility="{Binding IsUnsorted, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="HR" FontSize="9.5" FontWeight="Bold" Padding="6,2" Margin="0,0,3,0"
+                                            Cursor="Hand" Foreground="{DynamicResource ServerHrBrush}"
+                                            Background="{DynamicResource ServerHrBgBrush}"
+                                            BorderBrush="{DynamicResource ServerHrBorderBrush}" BorderThickness="1"
+                                            Command="{Binding DataContext.TagAsHrCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                    <Button Content="MR" FontSize="9.5" FontWeight="Bold" Padding="6,2" Margin="0,0,4,0"
+                                            Cursor="Hand" Foreground="{DynamicResource ServerMrBrush}"
+                                            Background="{DynamicResource ServerMrBgBrush}"
+                                            BorderBrush="{DynamicResource ServerMrBorderBrush}" BorderThickness="1"
+                                            Command="{Binding DataContext.TagAsMrCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+
+                                <Border VerticalAlignment="Center" Padding="5,1.5" CornerRadius="4"
+                                        Background="{DynamicResource AppSurfaceBrush}"
+                                        BorderBrush="{DynamicResource ProfileCardBorderBrush}" BorderThickness="1"
+                                        Visibility="{Binding HasHotkey, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding Hotkey, Converter={StaticResource KeyToStringConverter}}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasColor}" Value="True">
+                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{Binding Color}" />
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.05" />
+                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource ProfileCardHoverBorderBrush}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type ListBoxItem}}, Path=IsSelected}" Value="True">
+                    <Setter TargetName="SelectedOverlay" Property="Opacity" Value="0.15" />
+                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource AppPrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter TargetName="ActiveOverlay" Property="Opacity" Value="0.14" />
+                    <Setter TargetName="CardBorder" Property="BorderBrush" Value="{DynamicResource AppSuccessBrush}" />
+                    <Setter TargetName="CardBorder" Property="BorderThickness" Value="1.5" />
+                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AppSuccessBrush}" />
+                    <Setter TargetName="ItemBorder" Property="BorderThickness" Value="4,0,0,0" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <Style x:Key="ProfileGroupListBoxStyle" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="ItemTemplate" Value="{StaticResource ProfileCardTemplate}" />
+            <EventSetter Event="PreviewMouseWheel" Handler="ProfileListBox_PreviewMouseWheel" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <helpers:TwoColumnPanel VerticalAlignment="Top" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="2.5,2"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <EventSetter Event="MouseDoubleClick" Handler="ListBoxItem_MouseDoubleClick" />
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ProfileActionButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource ProfileCardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ProfileCardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ProfileCardHoverBorderBrush}" />
+                                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AppInputBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Border" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
-    <Grid Margin="16">
+    <Grid Margin="12,8,12,10">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -20,136 +235,181 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- Profiles List -->
-        <ListBox Grid.Row="0" Grid.Column="0" ItemsSource="{Binding ProfileList}" SelectedItem="{Binding SelectedProfile}"
-                 Background="{DynamicResource AppInputBrush}" Foreground="{DynamicResource AppTextBrush}"
-                 BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
-                 HorizontalContentAlignment="Stretch" Margin="0,0,16,12">
-            <ListBox.Resources>
-                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="Transparent" />
-                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="Transparent" />
-            </ListBox.Resources>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    <Setter Property="Padding" Value="0"/>
-                    <Setter Property="Margin" Value="0"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <ContentPresenter />
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                    <EventSetter Event="MouseDoubleClick" Handler="ListBoxItem_MouseDoubleClick" />
-                </Style>
-            </ListBox.ItemContainerStyle>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid>
-                        <!-- Subtle hover tint (theme-safe in light & dark) -->
-                        <Border x:Name="HoverOverlay" Background="{DynamicResource AppTextBrush}" Opacity="0" IsHitTestVisible="False" />
-                        <!-- Subtle selection tint (high contrast in all themes) -->
-                        <Border x:Name="SelectedOverlay" Background="{DynamicResource AppPrimaryBrush}" Opacity="0" IsHitTestVisible="False" />
+        <!-- Profiles List (Collapsible HR / MR / Unsorted Groups) -->
+        <Border Grid.Row="0" Grid.Column="0"
+                Background="{DynamicResource ProfileListBackgroundBrush}"
+                BorderBrush="{DynamicResource ProfileCardBorderBrush}" BorderThickness="1"
+                Margin="0,0,12,8" Padding="4">
+            <ScrollViewer x:Name="ProfilesScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Expander IsExpanded="{Binding IsHrExpanded, Mode=TwoWay}" Margin="0,0,0,6" Foreground="{DynamicResource AppTextBrush}">
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">
+                                <Border Background="{DynamicResource ServerHrBgBrush}" BorderBrush="{DynamicResource ServerHrBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                    <TextBlock Text="HR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ServerHrBrush}" />
+                                </Border>
+                                <TextBlock Text="{DynamicResource S.Profiles.GroupHR}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding HrProfiles.Count, StringFormat=' ({0})'}" FontSize="12" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <ListBox ItemsSource="{Binding HrProfiles}" SelectedItem="{Binding SelectedProfile}" Style="{StaticResource ProfileGroupListBoxStyle}" Margin="0,4,0,0" />
+                    </Expander>
 
-                        <Border x:Name="ItemBorder" BorderThickness="3,0,0,0" BorderBrush="Transparent" Padding="10,7" Background="Transparent">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                    <Expander IsExpanded="{Binding IsMrExpanded, Mode=TwoWay}" Margin="0,0,0,6" Foreground="{DynamicResource AppTextBrush}">
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">
+                                <Border Background="{DynamicResource ServerMrBgBrush}" BorderBrush="{DynamicResource ServerMrBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                    <TextBlock Text="MR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ServerMrBrush}" />
+                                </Border>
+                                <TextBlock Text="{DynamicResource S.Profiles.GroupMR}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding MrProfiles.Count, StringFormat=' ({0})'}" FontSize="12" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <ListBox ItemsSource="{Binding MrProfiles}" SelectedItem="{Binding SelectedProfile}" Style="{StaticResource ProfileGroupListBoxStyle}" Margin="0,4,0,0" />
+                    </Expander>
 
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource AppSuccessBrush}"
-                                                 VerticalAlignment="Center" Margin="0,0,7,0"
-                                                 Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVis}}" />
-                                        <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
-                                                    <Setter Property="FontStyle" Value="Normal" />
-                                                    <Setter Property="FontWeight" Value="Normal" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Name}" Value="Default">
-                                                            <Setter Property="FontStyle" Value="Italic" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </StackPanel>
-
-                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0"
-                                                Visibility="{Binding HasLinkedCharacters, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE19F;"
-                                                   FontSize="11" Foreground="{DynamicResource AppSubtleBrush}"
-                                                   VerticalAlignment="Center" Margin="0,0,5,0" />
-                                        <TextBlock Text="{Binding LinkedCharactersSummary}"
-                                                   FontSize="11.5" Foreground="{DynamicResource AppSubtleBrush}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
+                    <Expander IsExpanded="{Binding IsUnsortedExpanded, Mode=TwoWay}" Foreground="{DynamicResource AppTextBrush}">
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Cursor="Hand">
+                                    <Border Background="{DynamicResource AppSurfaceBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                        <TextBlock Text="?" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AppSubtleBrush}" />
+                                    </Border>
+                                    <TextBlock Text="{DynamicResource S.Profiles.GroupUnsorted}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding UnsortedProfiles.Count, StringFormat=' ({0})'}" FontSize="12" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
 
-                                <Border Grid.Column="1" VerticalAlignment="Center" Padding="7,2" CornerRadius="4"
-                                        Background="{DynamicResource AppSurfaceBrush}"
-                                        BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
-                                        Visibility="{Binding HasHotkey, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="{Binding Hotkey, Converter={StaticResource KeyToStringConverter}}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}" />
-                                </Border>
-                            </Grid>
-                        </Border>
-                    </Grid>
-                    <DataTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="HoverOverlay" Property="Opacity" Value="0.06" />
-                        </Trigger>
-                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type ListBoxItem}}, Path=IsSelected}" Value="True">
-                            <Setter TargetName="SelectedOverlay" Property="Opacity" Value="0.16" />
-                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AppPrimaryBrush}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource AppSuccessBrush}" />
-                        </DataTrigger>
-                    </DataTemplate.Triggers>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"
+                                            Visibility="{Binding HasUnsortedProfiles, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="{DynamicResource S.Profiles.AllToHR}" Command="{Binding TagAllUnsortedAsHrCommand}"
+                                            FontSize="10" FontWeight="SemiBold" Padding="7,1.5" Margin="0,0,4,0"
+                                            Cursor="Hand" Foreground="{DynamicResource ServerHrBrush}"
+                                            Background="{DynamicResource ServerHrBgBrush}"
+                                            BorderBrush="{DynamicResource ServerHrBorderBrush}" BorderThickness="1" />
+                                    <Button Content="{DynamicResource S.Profiles.AllToMR}" Command="{Binding TagAllUnsortedAsMrCommand}"
+                                            FontSize="10" FontWeight="SemiBold" Padding="7,1.5"
+                                            Cursor="Hand" Foreground="{DynamicResource ServerMrBrush}"
+                                            Background="{DynamicResource ServerMrBgBrush}"
+                                            BorderBrush="{DynamicResource ServerMrBorderBrush}" BorderThickness="1" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander.Header>
+                        <ListBox ItemsSource="{Binding UnsortedProfiles}" SelectedItem="{Binding SelectedProfile}" Style="{StaticResource ProfileGroupListBoxStyle}" Margin="0,4,0,0" />
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
 
-        <!-- Action Buttons Panel -->
-        <StackPanel Grid.Row="0" Grid.Column="1" Width="140">
-            <Button Content="{DynamicResource S.Profiles.Create}" Command="{Binding SaveProfileCommand}" Height="28" Margin="0,0,0,8"
-                    Style="{StaticResource SecondaryButtonStyle}" />
-            <Button Content="{DynamicResource S.Profiles.Rename}" Command="{Binding RenameProfileCommand}" Height="28" Margin="0,0,0,8"
-                    Style="{StaticResource SecondaryButtonStyle}" />
-            <Button Content="{DynamicResource S.Profiles.Copy}" Command="{Binding CopyProfileCommand}" Height="28" Margin="0,0,0,8"
-                    Style="{StaticResource SecondaryButtonStyle}" />
-            <Button Content="{DynamicResource S.Profiles.Import}" Command="{Binding ImportProfileCommand}" Height="28" Margin="0,0,0,8"
-                    Style="{StaticResource SecondaryButtonStyle}" />
-            <Button Content="{DynamicResource S.Profiles.Export}" Command="{Binding ExportProfileCommand}" Height="28" Margin="0,0,0,8"
-                    Style="{StaticResource SecondaryButtonStyle}" />
-            <Button Content="{DynamicResource S.Profiles.Delete}" Command="{Binding RemoveProfileCommand}" Height="28" Margin="0,0,0,0"
-                    Style="{StaticResource DangerButtonStyle}" />
-        </StackPanel>
+        <!-- Action Buttons Sidebar -->
+        <Grid Grid.Row="0" Grid.Column="1" Width="106" Margin="0,0,0,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <Button Command="{Binding SaveProfileCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                        Height="28" Padding="10,0" Margin="0,0,0,6" Cursor="Hand">
+                    <Grid Width="84">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE13D;"
+                                   FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource S.Profiles.Create}"
+                                   FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+
+                <Button Command="{Binding RenameProfileCommand}" Style="{StaticResource ProfileActionButtonStyle}"
+                        Margin="0,0,0,6">
+                    <Grid Width="84">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE1F9;"
+                                   FontSize="13" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource S.Profiles.Rename}"
+                                   FontSize="12.5" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+
+                <Button Command="{Binding CopyProfileCommand}" Style="{StaticResource ProfileActionButtonStyle}"
+                        Margin="0,0,0,8">
+                    <Grid Width="84">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE09E;"
+                                   FontSize="13" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource S.Profiles.Copy}"
+                                   FontSize="12.5" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+
+                <Border Height="1" Background="{DynamicResource ProfileCardBorderBrush}" Opacity="0.55" Margin="4,0,4,8" />
+
+                <Button Command="{Binding ImportProfileCommand}" Style="{StaticResource ProfileActionButtonStyle}"
+                        Margin="0,0,0,6">
+                    <Grid Width="84">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE0B2;"
+                                   FontSize="13" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource S.Profiles.Import}"
+                                   FontSize="12.5" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+
+                <Button Command="{Binding ExportProfileCommand}" Style="{StaticResource ProfileActionButtonStyle}">
+                    <Grid Width="84">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE19E;"
+                                   FontSize="13" Foreground="{DynamicResource AppSubtleBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource S.Profiles.Export}"
+                                   FontSize="12.5" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+            </StackPanel>
+
+            <Button Grid.Row="2" Command="{Binding RemoveProfileCommand}" Style="{StaticResource DangerButtonStyle}"
+                    Height="28" Padding="10,0" Cursor="Hand">
+                <Grid Width="84">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE18E;"
+                               FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="{DynamicResource S.Profiles.Delete}"
+                               FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+        </Grid>
 
         <!-- Selected Profile Details Card -->
         <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                Background="{DynamicResource AppSurfaceBrush}"
-                BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1"
-                CornerRadius="6" Padding="14,12"
+                Background="{DynamicResource ProfileDetailsBackgroundBrush}"
+                BorderBrush="{DynamicResource ProfileCardBorderBrush}" BorderThickness="1"
+                CornerRadius="6" Padding="12,8"
                 Visibility="{Binding HasSelectedProfile, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <!-- Card Header -->
-                <Grid Margin="0,0,0,8">
+                <Grid Margin="0,0,0,5">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE154;"
-                                   FontSize="15" Foreground="{DynamicResource AppLinkBrush}"
+                                   FontSize="14" Foreground="{DynamicResource AppLinkBrush}"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock Text="{Binding SelectedProfile.Name}" FontSize="14" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding SelectedProfile.Name}" FontSize="13.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" />
                     </StackPanel>
 
@@ -158,12 +418,12 @@
                               Foreground="{DynamicResource AppTextBrush}" FontSize="12.5" VerticalAlignment="Center" />
                 </Grid>
 
-                <Border Height="1" Background="{DynamicResource AppBorderBrush}" Opacity="0.4" Margin="0,0,0,10" />
+                <Border Height="1" Background="{DynamicResource ProfileCardBorderBrush}" Opacity="0.5" Margin="0,0,0,6" />
 
                 <!-- Row 1: Switch Hotkey -->
-                <Grid Margin="0,0,0,10">
+                <Grid Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="155" />
+                        <ColumnDefinition Width="150" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
@@ -173,12 +433,12 @@
                                    FontSize="14" Foreground="{DynamicResource AppSubtleBrush}"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{DynamicResource S.Profiles.SwitchHotkey}"
-                                   Foreground="{DynamicResource AppTextBrush}" FontSize="13" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource AppTextBrush}" FontSize="12.5" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <TextBox Grid.Column="1" Text="{Binding SelectedProfile.Hotkey, Mode=OneWay, Converter={StaticResource KeyToStringConverter}}"
                              PreviewKeyDown="ProfileHotkeyTextBox_PreviewKeyDown"
-                             Width="110" Height="28" FontSize="12"
+                             Width="110" Height="25" FontSize="12"
                              ToolTip="{DynamicResource S.Profiles.HotkeyHint}">
                         <TextBox.Style>
                             <Style TargetType="TextBox" BasedOn="{StaticResource KeyTextBoxStyle}">
@@ -187,6 +447,10 @@
                                         <Setter Property="BorderBrush" Value="{DynamicResource AppToggleOnBrush}" />
                                         <Setter Property="BorderThickness" Value="1.5" />
                                     </DataTrigger>
+                                    <Trigger Property="helpers:KeybindConflictHelper.HasConflict" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AppDangerBrush}" />
+                                        <Setter Property="BorderThickness" Value="1.5" />
+                                    </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </TextBox.Style>
@@ -198,9 +462,9 @@
                 </Grid>
 
                 <!-- Row 2: Linked Characters -->
-                <Grid>
+                <Grid Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="155" />
+                        <ColumnDefinition Width="150" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -210,7 +474,7 @@
                                    FontSize="14" Foreground="{DynamicResource AppSubtleBrush}"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{DynamicResource S.Profiles.LinkedChars}"
-                                   Foreground="{DynamicResource AppTextBrush}" FontSize="13" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource AppTextBrush}" FontSize="12.5" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <ItemsControl Grid.Column="1" ItemsSource="{Binding SelectedProfile.LinkedCharacters}" VerticalAlignment="Center">
@@ -221,10 +485,10 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{DynamicResource AppInputBrush}" BorderBrush="{DynamicResource AppBorderBrush}"
-                                        BorderThickness="1" CornerRadius="12" Padding="10,3,6,3" Margin="0,2,6,2">
+                                <Border Background="{DynamicResource AppInputBrush}" BorderBrush="{DynamicResource ProfileCardBorderBrush}"
+                                        BorderThickness="1" CornerRadius="12" Padding="9,2,5,2" Margin="0,1,6,1">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding}" FontSize="12" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding}" FontSize="11.5" Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
                                         <Button Content="✕" FontSize="10" Padding="2,0" Background="Transparent" BorderThickness="0"
                                                 Foreground="{DynamicResource AppSubtleBrush}" Cursor="Hand"
                                                 Command="{Binding DataContext.UnlinkCharacterCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -238,12 +502,115 @@
                     <Button Grid.Column="2"
                             Command="{Binding LinkCharacterCommand}"
                             Style="{StaticResource SecondaryButtonStyle}"
-                            Height="28" Padding="12,0" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0">
+                            Height="25" Padding="10,0" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0" Cursor="Hand">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE19F;" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE19F;" FontSize="12.5" Margin="0,0,6,0" VerticalAlignment="Center" />
                             <TextBlock Text="{DynamicResource S.Profiles.LinkChar}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                </Grid>
+
+                <!-- Row 3: Color Tag & Note -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE17F;"
+                                   FontSize="14" Foreground="{DynamicResource AppSubtleBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{DynamicResource S.Profiles.TagAndNote}"
+                                   Foreground="{DynamicResource AppTextBrush}" FontSize="12.5" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <ItemsControl ItemsSource="{Binding PresetColors}" VerticalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.SelectProfileColorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Width="18" Height="18" Margin="0,0,5,0" Cursor="Hand" Padding="0"
+                                            Background="{Binding}" BorderThickness="1.5">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}"
+                                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                                    CornerRadius="9" />
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AppTextBrush}" />
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Command="{Binding SelectProfileColorCommand}" CommandParameter=""
+                                Content="✕" FontSize="10" Width="18" Height="18" Padding="0" Cursor="Hand"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                ToolTip="{DynamicResource S.Profiles.ClearColor}"
+                                Visibility="{Binding SelectedProfile.HasColor, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" CornerRadius="4" Height="28" VerticalAlignment="Center"
+                            Background="{DynamicResource AppInputBrush}" BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{DynamicResource ProfileCardBorderBrush}" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AppPrimaryBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="NotePlaceholder" Grid.Column="0"
+                                       Text="{DynamicResource S.Profiles.NotePlaceholder}"
+                                       Foreground="{DynamicResource AppSubtleBrush}" Opacity="0.65"
+                                       FontSize="12" Margin="8,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                            <TextBox x:Name="NoteTextBox" Grid.Column="0"
+                                     MaxLength="80" Padding="6,0" FontSize="12"
+                                     VerticalContentAlignment="Center"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource AppTextBrush}"
+                                     CaretBrush="{DynamicResource AppTextBrush}"
+                                     BorderThickness="0"
+                                     TextChanged="NoteTextBox_TextChanged"
+                                     GotFocus="NoteTextBox_GotFocus"
+                                     LostFocus="NoteTextBox_LostFocus"
+                                     KeyDown="NoteTextBox_KeyDown" />
+                            <Button x:Name="ClearNoteButton" Grid.Column="1"
+                                    Click="ClearNoteButton_Click"
+                                    Visibility="Collapsed"
+                                    Content="✕" FontSize="10" Width="22" Height="22" Margin="0,0,3,0"
+                                    Background="Transparent" BorderThickness="0"
+                                    Foreground="{DynamicResource AppSubtleBrush}" Cursor="Hand" />
+                        </Grid>
+                    </Border>
                 </Grid>
             </StackPanel>
         </Border>

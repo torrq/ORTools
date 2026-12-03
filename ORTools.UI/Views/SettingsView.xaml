@@ -26,7 +26,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,0,1,0" Padding="0,15,0,15" Background="Transparent">
+                            <Border Grid.Column="0" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,0,1,0" Padding="0,15" Background="Transparent">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel IsItemsHost="True"/>
                                 </ScrollViewer>
@@ -74,7 +74,7 @@
         </Style>
     </UserControl.Resources>
 
-    <TabControl SelectedIndex="{Binding SelectedSettingsTabIndex, Mode=TwoWay}" Style="{StaticResource SidebarTabControlStyle}" TabStripPlacement="Left">
+    <TabControl x:Name="SettingsTabControl" SelectedIndex="{Binding SelectedSettingsTabIndex, Mode=TwoWay}" Style="{StaticResource SidebarTabControlStyle}" TabStripPlacement="Left">
 
         <!-- Per-Profile Settings -->
         <TabItem Style="{StaticResource SidebarTabItemStyle}">
@@ -621,6 +621,11 @@
                             <CheckBox Content="{DynamicResource S.Settings.CheckForUpdatesOnStartup}" 
                                       IsChecked="{Binding CheckForUpdatesOnStartup}" 
                                       Foreground="{DynamicResource AppTextBrush}" 
+                                      Margin="0,0,0,8"/>
+
+                            <CheckBox Content="{DynamicResource S.Settings.IncludeBetaReleases}"
+                                      IsChecked="{Binding IncludeBetaReleases}"
+                                      Foreground="{DynamicResource AppTextBrush}"
                                       Margin="0,0,0,12"/>
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">

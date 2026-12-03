@@ -15,6 +15,8 @@ public static class ThemeService
     private static bool _customIsLight = AppConfig.DefaultCustomThemeIsLight;
     private static string _customColor = AppConfig.DefaultCustomThemeColor;
 
+    public static event Action? ThemeApplied;
+
     public static bool IsCurrentThemeLight { get; private set; }
     public static bool CustomIsLight => _customIsLight;
     public static string CustomColor => _customColor;
@@ -297,11 +299,16 @@ public static class ThemeService
 
         if (Application.Current?.Dispatcher != null && !Application.Current.Dispatcher.CheckAccess())
         {
-            Application.Current.Dispatcher.Invoke(() => AppColors.ApplyTheme(useLight));
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                AppColors.ApplyTheme(useLight);
+                ThemeApplied?.Invoke();
+            });
         }
         else
         {
             AppColors.ApplyTheme(useLight);
+            ThemeApplied?.Invoke();
         }
     }
 

@@ -81,6 +81,11 @@ public partial class AutobuffItemViewModel : ObservableObject
 
             Delay = config.Delay;
 
+            if (!MatchesStructure(config.Groups))
+            {
+                ItemGroups.Clear();
+            }
+
             if (ItemGroups.Count == 0)
             {
                 foreach (var groupData in config.Groups)
@@ -133,6 +138,26 @@ public partial class AutobuffItemViewModel : ObservableObject
             _isUpdatingFromServer = false;
             ConfigUpdated?.Invoke();
         });
+    }
+
+    private bool MatchesStructure(List<AutobuffItemGroupData> groups)
+    {
+        if (ItemGroups.Count != groups.Count) return false;
+        for (int g = 0; g < groups.Count; g++)
+        {
+            if (ItemGroups[g].GroupName != groups[g].GroupName) return false;
+            var vmItems = ItemGroups[g].Items;
+            var dataItems = groups[g].Items;
+            if (vmItems.Count != dataItems.Count) return false;
+            for (int i = 0; i < dataItems.Count; i++)
+            {
+                if (vmItems[i].Name != dataItems[i].Name ||
+                    vmItems[i].DisplayName != dataItems[i].DisplayName ||
+                    vmItems[i].IconName != dataItems[i].IconName)
+                    return false;
+            }
+        }
+        return true;
     }
 
     partial void OnDelayChanged(int value)

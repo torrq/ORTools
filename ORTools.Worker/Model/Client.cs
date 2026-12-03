@@ -25,10 +25,11 @@ namespace ORTools.Worker
         public int MapAddressPointer { get; set; }
         public int JobAddressPointer { get; set; }
         public int OnlineAddressPointer { get; set; }
+        public int ServerMode { get; set; } = 1;
 
         public ClientDTO() { }
 
-        public ClientDTO(string name, string description, string hpAddress, string nameAddress, string mapAddress, string jobAddress, string onlineAddress)
+        public ClientDTO(string name, string description, string hpAddress, string nameAddress, string mapAddress, string jobAddress, string onlineAddress, int serverMode = 1)
         {
             this.Name = name;
             this.Description = description;
@@ -43,6 +44,7 @@ namespace ORTools.Worker
             this.MapAddressPointer = Convert.ToInt32(mapAddress, 16);
             this.JobAddressPointer = Convert.ToInt32(jobAddress, 16);
             this.OnlineAddressPointer = Convert.ToInt32(onlineAddress, 16);
+            this.ServerMode = serverMode;
         }
     }
 
@@ -268,6 +270,8 @@ namespace ORTools.Worker
         public int CurrentMapAddress { get; set; }
         public int CurrentJobAddress { get; set; }
         public int CurrentOnlineAddress { get; set; }
+        public int ClientServerMode { get; private set; } = 1;
+        public Model.MemoryAddresses Addresses => ClientServerMode == 1 ? Model.MemoryAddresses.HighRate : Model.MemoryAddresses.MidRate;
         private int StatusBufferAddress { get; set; }
 
         private readonly MapCache _mapCache = new();
@@ -459,7 +463,7 @@ namespace ORTools.Worker
             try
             {
                 // HR
-                if (AppConfig.ServerMode == 1)
+                if (ClientServerMode == 1)
                 {
                     uint loginValue = ReadMemory(CurrentOnlineAddress);
                     isLoggedIn = loginValue > 0;
@@ -493,7 +497,7 @@ namespace ORTools.Worker
             this.CurrentOnlineAddress = currentOnlineAddress;
             this.ProcessName = processName;
 
-            this.StatusBufferAddress = Model.MemoryAddresses.Current.GetStatusBufferAddress(this.CurrentHPBaseAddress);
+            this.StatusBufferAddress = this.Addresses.GetStatusBufferAddress(this.CurrentHPBaseAddress);
 
             //CurrentJobAddress = currentJobAddress;
         }
@@ -506,8 +510,9 @@ namespace ORTools.Worker
             this.CurrentMapAddress = Convert.ToInt32(dto.MapAddress, 16);
             this.CurrentJobAddress = Convert.ToInt32(dto.JobAdress, 16);
             this.CurrentOnlineAddress = Convert.ToInt32(dto.OnlineAddress, 16);
+            this.ClientServerMode = dto.ServerMode;
 
-            this.StatusBufferAddress = Model.MemoryAddresses.Current.GetStatusBufferAddress(this.CurrentHPBaseAddress);
+            this.StatusBufferAddress = this.Addresses.GetStatusBufferAddress(this.CurrentHPBaseAddress);
         }
 
         public Client(string processName)
@@ -533,8 +538,9 @@ namespace ORTools.Worker
                         this.CurrentMapAddress = dto.MapAddressPointer;
                         this.CurrentJobAddress = dto.JobAddressPointer;
                         this.CurrentOnlineAddress = dto.OnlineAddressPointer;
+                        this.ClientServerMode = dto.ServerMode;
                         
-                        this.StatusBufferAddress = Model.MemoryAddresses.Current.GetStatusBufferAddress(this.CurrentHPBaseAddress);
+                        this.StatusBufferAddress = this.Addresses.GetStatusBufferAddress(this.CurrentHPBaseAddress);
                     }
                     catch
                     {
@@ -610,34 +616,76 @@ namespace ORTools.Worker
 
             public JobSnapshot(uint[] slots, int mode) { _slots = slots; _mode = mode; }
 
+            private int Shift => _mode == 1 ? 0 : -1;
+            private uint U(int hrSlot) => _slots[hrSlot + Shift];
+            private int S(int hrSlot) => unchecked((int)_slots[hrSlot + Shift]);
+
             public uint JobId        => _slots[0];
-            public uint Exp          => _mode == 1 ? _slots[2]  : _slots[1];
-            public uint ExpToLevel   => _mode == 1 ? _slots[4]  : _slots[3];
-            public uint Level        => _mode == 1 ? _slots[10] : _slots[9];
-            public uint JobLevel     => _mode == 1 ? _slots[12] : _slots[11];
+            public uint Exp          => U(2);
+            public uint ExpToLevel   => U(4);
+            public uint Level        => U(10);
+            public uint StatusPoints => U(11);
+            public uint JobLevel     => U(12);
+            public uint SkillPoints  => U(13);
+
+            public int StrBonus => S(17);
+            public int AgiBonus => S(18);
+            public int VitBonus => S(19);
+            public int IntBonus => S(20);
+            public int DexBonus => S(21);
+            public int LukBonus => S(22);
+
+            public int StrBase => S(23);
+            public int AgiBase => S(24);
+            public int VitBase => S(25);
+            public int IntBase => S(26);
+            public int DexBase => S(27);
+            public int LukBase => S(28);
+
+            public int AspdRaw   => S(35);
+            public int Aspd      => (2000 - AspdRaw) / 10;
+            public int AtkBase   => S(36);
+            public int AtkBonus  => S(37);
+            public int DefBase   => S(39);
+            public int DefBonus  => S(40);
+            public int MdefBase  => S(41);
+            public int MatkBonus => S(42);
+            public int MatkBase  => S(43);
+            public int MdefBonus => S(44);
+            public int Hit       => S(45);
+            public int FleeBase  => S(46);
+            public int Critical  => S(47);
+            public int FleeBonus => S(48);
+            public int WalkSpeed => S(51);
         }
 
         /// <summary>
-        /// Reads job/level/exp data in a single 52-byte ReadProcessMemory call
-        /// instead of five individual 4-byte calls.
+        /// Reads job/level/exp and Alt+A stats in a single 224-byte ReadProcessMemory call.
         /// Returns null on failure.
         /// </summary>
         public JobSnapshot? ReadJobBlock()
         {
             if (CurrentJobAddress == 0) return null;
-            // Need slots 0-12 → 13 uints → 52 bytes
-            byte[] bytes = PMR.ReadProcessMemory((IntPtr)CurrentJobAddress, 52u, throwOnError: false);
-            if (bytes == null || bytes.Length < 52) 
+            const int slotCount = 56;
+            byte[] bytes = PMR.ReadProcessMemory((IntPtr)CurrentJobAddress, (uint)(slotCount * 4), throwOnError: false);
+            if (bytes == null || bytes.Length < slotCount * 4)
             {
-                if (AppConfig.DebugMode && AppConfig.DebugClientLog) System.IO.File.AppendAllText("debug_client.txt", $"[{DateTime.Now:HH:mm:ss}] ReadJobBlock FAILED: bytes is null or length < 52. CurrentJobAddress=0x{CurrentJobAddress:X}\n");
+                if (AppConfig.DebugMode && AppConfig.DebugClientLog) System.IO.File.AppendAllText("debug_client.txt", $"[{DateTime.Now:HH:mm:ss}] ReadJobBlock FAILED: bytes is null or length < {slotCount * 4}. CurrentJobAddress=0x{CurrentJobAddress:X}\n");
                 return null;
             }
-            var slots = new uint[13];
-            for (int i = 0; i < 13; i++)
+            var slots = new uint[slotCount];
+            for (int i = 0; i < slotCount; i++)
                 slots[i] = BitConverter.ToUInt32(bytes, i * 4);
-            var snap = new JobSnapshot(slots, AppConfig.ServerMode);
+            var snap = new JobSnapshot(slots, ClientServerMode);
             if (AppConfig.DebugMode && AppConfig.DebugClientLog) System.IO.File.AppendAllText("debug_client.txt", $"[{DateTime.Now:HH:mm:ss}] ReadJobBlock SUCCESS: Level={snap.Level}, JobLevel={snap.JobLevel}, Exp={snap.Exp}/{snap.ExpToLevel}\n");
             return snap;
+        }
+
+        public uint ReadZeny()
+        {
+            int addr = this.Addresses.ZenyAddress;
+            if (addr == 0) return 0;
+            return ReadMemorySafe(addr);
         }
 
 
@@ -717,7 +765,7 @@ namespace ORTools.Worker
 
         public byte ReadCharacterSlot()
         {
-            return (byte)ReadMemory(Model.MemoryAddresses.Current.CharacterSlotAddress);
+            return (byte)ReadMemory(this.Addresses.CharacterSlotAddress);
         }
 
         public string ReadCurrentMap()
@@ -745,7 +793,7 @@ namespace ORTools.Worker
         /// </summary>
         public (uint current, uint max) ReadWeight()
         {
-            int addr = Model.MemoryAddresses.Current.MaxWeightAddress;
+            int addr = this.Addresses.MaxWeightAddress;
             if (addr == 0) return (0, 0);
             byte[] bytes = PMR.ReadProcessMemory((IntPtr)addr, 8u, throwOnError: false);
             if (bytes == null || bytes.Length < 8) 
@@ -784,7 +832,7 @@ namespace ORTools.Worker
         public bool IsTextInputActive()
         {
             if (!ConfigGlobal.GetConfig().PauseWhenChatting) return false;
-            int addr = Model.MemoryAddresses.Current.TextInputActiveAddress;
+            int addr = this.Addresses.TextInputActiveAddress;
             if (addr == 0) return false;
             long now = Environment.TickCount64;
             if (now - Volatile.Read(ref _lastTextInputCheckTick) < 15)
@@ -803,6 +851,29 @@ namespace ORTools.Worker
                 PMR.ReadProcessMemory((IntPtr)addr, 4u, _textInputBuffer, out int bytesRead);
                 bool active = bytesRead >= 1 && _textInputBuffer[0] != 0;
 
+                // Fallback: check g_windowMgr.focusWnd for a focused UIEditCtrl (e.g. login User ID / Password)
+                if (!active)
+                {
+                    int focusPtrAddr = this.Addresses.FocusWndPtr;
+                    uint editVtable = this.Addresses.EditCtrlVtable;
+                    if (focusPtrAddr != 0 && editVtable != 0)
+                    {
+                        PMR.ReadProcessMemory((IntPtr)focusPtrAddr, 4u, _textInputBuffer, out int fRead);
+                        if (fRead >= 4)
+                        {
+                            uint focusWnd = BitConverter.ToUInt32(_textInputBuffer, 0);
+                            if (focusWnd >= 0x10000)
+                            {
+                                PMR.ReadProcessMemory((IntPtr)focusWnd, 4u, _textInputBuffer, out int vRead);
+                                if (vRead >= 4 && BitConverter.ToUInt32(_textInputBuffer, 0) == editVtable)
+                                {
+                                    active = true;
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Volatile.Write(ref _cachedTextInputActive, active);
                 Volatile.Write(ref _lastTextInputCheckTick, now);
                 return active;
@@ -814,7 +885,7 @@ namespace ORTools.Worker
 
         public uint ReadMaxSp()
         {
-            return ReadMemory(Model.MemoryAddresses.Current.GetMaxSpAddress(this.CurrentHPBaseAddress));
+            return ReadMemory(this.Addresses.GetMaxSpAddress(this.CurrentHPBaseAddress));
         }
 
         public uint ReadCurrentJob()
@@ -824,27 +895,27 @@ namespace ORTools.Worker
 
         public uint ReadCurrentExp()
         {
-            return ReadMemory(Model.MemoryAddresses.Current.GetExpAddress(this.CurrentJobAddress));
+            return ReadMemory(this.Addresses.GetExpAddress(this.CurrentJobAddress));
         }
 
         public uint ReadCurrentExpToLevel()
         {
-            return ReadMemory(Model.MemoryAddresses.Current.GetExpToLevelAddress(this.CurrentJobAddress));
+            return ReadMemory(this.Addresses.GetExpToLevelAddress(this.CurrentJobAddress));
         }
 
         public uint ReadCurrentLevel()
         {
-            return ReadMemory(Model.MemoryAddresses.Current.GetLevelAddress(this.CurrentJobAddress));
+            return ReadMemory(this.Addresses.GetLevelAddress(this.CurrentJobAddress));
         }
 
         public uint ReadCurrentJobLevel()
         {
-            return ReadMemory(Model.MemoryAddresses.Current.GetJobLevelAddress(this.CurrentJobAddress));
+            return ReadMemory(this.Addresses.GetJobLevelAddress(this.CurrentJobAddress));
         }
 
         public uint CurrentBuffStatusCode(int effectStatusIndex)
         {
-            return ReadMemory(Model.MemoryAddresses.Current.GetBuffStatusAddress(this.StatusBufferAddress, effectStatusIndex));
+            return ReadMemory(this.Addresses.GetBuffStatusAddress(this.StatusBufferAddress, effectStatusIndex));
         }
 
         public Client GetClientByProcess(string processName)

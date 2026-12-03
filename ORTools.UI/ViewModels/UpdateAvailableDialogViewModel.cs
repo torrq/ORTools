@@ -17,6 +17,11 @@ public sealed partial class UpdateAvailableDialogViewModel : ViewModelBase, ICan
     [ObservableProperty] private string _latestVersion;
     [ObservableProperty] private string _releaseUrl;
     [ObservableProperty] private string _directZipUrl = "";
+    [ObservableProperty] private string _releaseNotes = "";
+    [ObservableProperty] private string? _downloadSha256;
+    [ObservableProperty] private bool _showSkipButton;
+
+    public bool HasReleaseNotes => !string.IsNullOrWhiteSpace(ReleaseNotes);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotUpdating))]
@@ -38,10 +43,16 @@ public sealed partial class UpdateAvailableDialogViewModel : ViewModelBase, ICan
         string releaseUrl,
         IDialogService dialogService,
         MainWindowViewModel mainWindow,
-        string? downloadZipUrl = null)
+        string? downloadZipUrl = null,
+        string? releaseNotes = null,
+        string? downloadSha256 = null,
+        bool showSkipButton = true)
     {
         LatestVersion = latestVersion;
         ReleaseUrl = releaseUrl;
+        ReleaseNotes = releaseNotes ?? "";
+        DownloadSha256 = downloadSha256;
+        ShowSkipButton = showSkipButton;
         _dialogService = dialogService;
         _mainWindow = mainWindow;
 
@@ -77,7 +88,8 @@ public sealed partial class UpdateAvailableDialogViewModel : ViewModelBase, ICan
                 UpdateStatus = p.Status;
             });
 
-            await AutoUpdaterService.DownloadAndStageUpdateAsync(DirectZipUrl, progress, _downloadCts.Token);
+            await AutoUpdaterService.DownloadAndStageUpdateAsync(
+                DirectZipUrl, progress, _downloadCts.Token, DownloadSha256);
 
             // Exit cleanly so the staged swap script can replace the exe and relaunch
             _mainWindow.ExitAppCommand.Execute(null);
@@ -91,13 +103,23 @@ public sealed partial class UpdateAvailableDialogViewModel : ViewModelBase, ICan
         {
             IsUpdating = false;
             UpdateStatus = "";
-            ErrorMessage = $"Auto-update failed: {ex.Message}";
+            string msg = $"Auto-update failed: {ex.Message}";
+            ErrorMessage = msg;
+            ToastService.ShowError(msg);
         }
         finally
         {
             _downloadCts?.Dispose();
             _downloadCts = null;
         }
+    }
+
+    [RelayCommand]
+    private void SkipVersion()
+    {
+        _mainWindow.Settings.SkipVersion(LatestVersion);
+        ToastService.ShowInfo(string.Format(LanguageService.Get("S.Dialog.SkippedVersionToast"), LatestVersion));
+        Close();
     }
 
     [RelayCommand]

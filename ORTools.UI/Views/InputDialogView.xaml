@@ -4,6 +4,9 @@
              xmlns:helpers="clr-namespace:ORTools.UI.Helpers"
              Background="Transparent"
              FocusManager.FocusedElement="{Binding ElementName=InputTextBox}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
     
     <Border Background="{DynamicResource AppSurfaceBrush}" 
             BorderBrush="{DynamicResource AppBorderBrush}" 
@@ -25,9 +28,79 @@
             <TextBox x:Name="InputTextBox"
                      Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" 
                      Loaded="InputTextBox_Loaded"
-                     Margin="0,0,0,24" Height="28" FontSize="14" Width="250"
+                     Margin="0,0,0,16" Height="28" FontSize="14" Width="250"
                      Style="{StaticResource NumericTextBoxStyle}"
                      HorizontalContentAlignment="Left" Padding="4,0" />
+
+            <!-- Optional HR / MR pill tag selector (for Create Profile) -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20"
+                        Visibility="{Binding ShowServerTagSelector, Converter={StaticResource BoolToVis}}">
+                <Button Content="HR" Command="{Binding SelectHrCommand}" Cursor="Hand"
+                        FontSize="11" FontWeight="Bold"
+                        Foreground="{DynamicResource ServerHrBrush}"
+                        Background="{DynamicResource ServerHrBgBrush}"
+                        BorderBrush="{DynamicResource ServerHrBorderBrush}"
+                        Padding="14,4" Margin="0,0,10,0">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Opacity" Value="0.4" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Pill" Background="{TemplateBinding Background}" CornerRadius="4"
+                                                Padding="{TemplateBinding Padding}" BorderThickness="1.5" BorderBrush="{TemplateBinding BorderBrush}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsHrSelected}" Value="True">
+                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource ServerHrBrush}" />
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHrSelected}" Value="True">
+                                    <Setter Property="Opacity" Value="1.0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="MR" Command="{Binding SelectMrCommand}" Cursor="Hand"
+                        FontSize="11" FontWeight="Bold"
+                        Foreground="{DynamicResource ServerMrBrush}"
+                        Background="{DynamicResource ServerMrBgBrush}"
+                        BorderBrush="{DynamicResource ServerMrBorderBrush}"
+                        Padding="14,4">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Opacity" Value="0.4" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Pill" Background="{TemplateBinding Background}" CornerRadius="4"
+                                                Padding="{TemplateBinding Padding}" BorderThickness="1.5" BorderBrush="{TemplateBinding BorderBrush}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsMrSelected}" Value="True">
+                                                <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource ServerMrBrush}" />
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMrSelected}" Value="True">
+                                    <Setter Property="Opacity" Value="1.0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
             
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button Content="{DynamicResource S.Dialog.Cancel}" Command="{Binding CancelCommand}" 

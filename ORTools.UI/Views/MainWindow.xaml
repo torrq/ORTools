@@ -23,6 +23,88 @@
         <DataTemplate DataType="{x:Type vm:ConfirmDeleteDialogViewModel}">
             <views:ConfirmDeleteDialogView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:UnsortedProfileDialogViewModel}">
+            <views:UnsortedProfileDialogView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:BulkUnsortedDialogViewModel}">
+            <views:BulkUnsortedDialogView />
+        </DataTemplate>
+
+        <Style x:Key="ThemedComboBoxStyle" TargetType="{x:Type ComboBox}" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Background" Value="{DynamicResource AppInputBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppInputBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Background="{TemplateBinding Background}"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Border"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="3">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="18" />
+                                                </Grid.ColumnDefinitions>
+                                                <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Data="M 0 0 L 3.5 3.5 L 7 0 Z"
+                                                      Fill="{DynamicResource AppSubtleBrush}" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource AppPrimaryBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              Margin="6,2,20,2"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left" />
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Grid x:Name="DropDown"
+                                      SnapsToDevicePixels="True"
+                                      MinWidth="{TemplateBinding ActualWidth}"
+                                      MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border x:Name="DropDownBorder"
+                                            Background="{DynamicResource AppSurfaceBrush}"
+                                            BorderThickness="1"
+                                            BorderBrush="{DynamicResource AppInputBorderBrush}"
+                                            CornerRadius="3" />
+                                    <ScrollViewer Margin="2" SnapsToDevicePixels="True">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <DataTemplate DataType="{x:Type vm:AlertDialogViewModel}">
             <views:AlertDialogView />
         </DataTemplate>
@@ -315,21 +397,103 @@
                     <TextBlock Text="{DynamicResource S.Main.Client}" FontSize="10" Foreground="{DynamicResource AppSubtleBrush}" Margin="0,0,0,2"/>
                     <ComboBox x:Name="ClientComboBox" ItemsSource="{Binding ProcessList}"
                               SelectedItem="{Binding SelectedProcess}"
-                              DisplayMemberPath="DisplayName"
                               DropDownOpened="ProcessList_DropDownOpened"
                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              Width="130" Height="24" FontSize="12"
-                              Background="{DynamicResource AppInputBrush}"
-                              Foreground="{DynamicResource AppComboBoxTextBrush}" BorderBrush="{DynamicResource AppInputBorderBrush}" Margin="0,0,0,6">
+                              Style="{StaticResource ThemedComboBoxStyle}"
+                              Width="148" Height="24" FontSize="12" Margin="0,0,0,6">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="24" Height="16" CornerRadius="4" Margin="0,0,5,0" BorderThickness="1" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource ServerHrBgBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource ServerHrBorderBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ServerMode}" Value="0">
+                                                        <Setter Property="Background" Value="{DynamicResource ServerMrBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ServerMrBorderBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock FontSize="9.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="HR" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource ServerHrBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ServerMode}" Value="0">
+                                                            <Setter Property="Text" Value="MR" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource ServerMrBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
                     </ComboBox>
 
                     <TextBlock Text="{DynamicResource S.Main.Profile}" FontSize="10" Foreground="{DynamicResource AppSubtleBrush}" Margin="0,0,0,2"/>
-                    <ComboBox x:Name="ProfileComboBox" ItemsSource="{Binding ProfileList}"
-                              SelectedItem="{Binding CurrentProfile}"
+                    <ComboBox x:Name="ProfileComboBox" ItemsSource="{Binding ProfileDropdownItems}"
+                              SelectedValuePath="Name"
+                              SelectedValue="{Binding CurrentProfile}"
                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              Width="130" Height="24" FontSize="12"
-                              Background="{DynamicResource AppInputBrush}"
-                              BorderBrush="{DynamicResource AppInputBorderBrush}" Foreground="{DynamicResource AppComboBoxTextBrush}" Margin="0,0,0,8">
+                              Style="{StaticResource ThemedComboBoxStyle}"
+                              Width="148" Height="24" FontSize="12" Margin="0,0,0,8">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="24" Height="16" CornerRadius="4" Margin="0,0,5,0" BorderThickness="1" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource AppSurfaceBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Tag}" Value="HR">
+                                                        <Setter Property="Background" Value="{DynamicResource ServerHrBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ServerHrBorderBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tag}" Value="MR">
+                                                        <Setter Property="Background" Value="{DynamicResource ServerMrBgBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource ServerMrBorderBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Path Width="10" Height="10" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Data="M 8,8 A 4,4 0 1 1 16,8 A 4,4 0 1 1 8,8 Z M 4,20 C 4,16 7.5,14 12,14 C 16.5,14 20,16 20,20 Z">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Fill" Value="{DynamicResource AppSubtleBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Tag}" Value="HR">
+                                                            <Setter Property="Fill" Value="{DynamicResource ServerHrBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Tag}" Value="MR">
+                                                            <Setter Property="Fill" Value="{DynamicResource ServerMrBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
                     </ComboBox>
                     
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
@@ -470,22 +634,25 @@
             <TabItem Header="ATK x DEF" Padding="20,6">
                 <views:AtkDefView DataContext="{Binding AtkDef}" />
             </TabItem>
-            <TabItem Header="{DynamicResource S.Tab.Debuffs}" Width="116">
+            <TabItem Header="{DynamicResource S.Tab.Debuffs}" Width="99">
                 <views:DebuffsView DataContext="{Binding Debuffs}" />
             </TabItem>
-            <TabItem Header="{DynamicResource S.Tab.Misc}" Width="116">
+            <TabItem Header="{DynamicResource S.Tab.Misc}" Width="99">
                 <views:MiscView DataContext="{Binding Misc}" />
             </TabItem>
-            <TabItem Header="Auto Off" Width="116">
+            <TabItem Header="Auto Off" Width="99">
                 <views:AutoOffView DataContext="{Binding AutoOff}" />
             </TabItem>
-            <TabItem Header="{DynamicResource S.Tab.Profiles}" Width="116">
+            <TabItem Header="{DynamicResource S.Tab.Profiles}" Width="99">
                 <views:ProfilesView DataContext="{Binding Profiles}" />
             </TabItem>
-            <TabItem Header="{DynamicResource S.Tab.Settings}" Width="116">
+            <TabItem Header="{DynamicResource S.Tab.Settings}" Width="99">
                 <views:SettingsView DataContext="{Binding Settings}" />
             </TabItem>
-            <TabItem Header="{DynamicResource S.Tab.About}" Width="116">
+            <TabItem Header="{DynamicResource S.Tab.Info}" Width="99">
+                <views:StatsView DataContext="{Binding Stats}" />
+            </TabItem>
+            <TabItem Header="{DynamicResource S.Tab.About}" Width="99">
                 <views:AboutView />
             </TabItem>
         </TabControl>
@@ -526,8 +693,10 @@
         </Border>
 
         <!-- Ã¢â€â‚¬Ã¢â€â‚¬ Dialog Overlay Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ -->
+        <views:ToastHostView Panel.ZIndex="9998" Grid.RowSpan="3" Grid.ColumnSpan="2" />
+
         <Grid Visibility="{Binding IsDialogVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
-              Panel.ZIndex="9999" Grid.RowSpan="2" Grid.ColumnSpan="2">
+              Panel.ZIndex="9999" Grid.RowSpan="3" Grid.ColumnSpan="2">
             
             <Border Background="#66000000">
                 <Border.InputBindings>

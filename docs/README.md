@@ -21,5 +21,6 @@ Welcome to the OSRO Tools documentation. OSRO Tools is a fast, modern automation
 * [Debuffs & Status Recovery](tabs/debuffs.md)
 * [Misc (Transfer Helper, etc.)](tabs/misc.md)
 * [Auto Off](tabs/auto-off.md)
+* [Stats](tabs/stats.md)
 * [Profiles](tabs/profiles.md)
 * [Settings](tabs/settings.md)

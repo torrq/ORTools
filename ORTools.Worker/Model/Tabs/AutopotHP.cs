@@ -191,6 +191,7 @@ namespace ORTools.Worker
             if (nextSlotIndex != -1 && UsePot(HPSlots[nextSlotIndex].Key, handle))
             {
                 _lastUsedSlotIndex = nextSlotIndex;
+                SessionStats.RecordHpPot(HPSlots[nextSlotIndex].Key);
                 PotionManager.RecordPotUsage();
                 return true;
             }

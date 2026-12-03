@@ -211,26 +211,37 @@ namespace ORTools.Worker
                         var client = ClientSingleton.GetClient();
                         if (client?.Process != null && !client.Process.HasExited && client.IsLoggedIn)
                         {
-                            var statusBuffer = client.ReadStatusBuffer();
-                            if (statusBuffer != null)
+                            var (currentWeight, maxWeight) = client.ReadWeight();
+                            if (maxWeight > 0)
                             {
-                                for (int i = 1; i < Constants.MAX_BUFF_LIST_INDEX_SIZE; i++)
+                                int threshold = Math.Clamp(prefs.AutoOffOverweightMode, 50, 90);
+                                if ((ulong)currentWeight * 100 >= (ulong)threshold * maxWeight)
                                 {
-                                    if (ct.IsCancellationRequested || (IsAppOn != null && !IsAppOn())) return;
+                                    var statusBuffer = client.ReadStatusBuffer();
+                                    bool hasWeight50 = false;
+                                    bool hasWeight90 = false;
+                                    if (statusBuffer != null)
+                                    {
+                                        for (int i = 1; i < Constants.MAX_BUFF_LIST_INDEX_SIZE; i++)
+                                        {
+                                            uint val = statusBuffer[i];
+                                            if (val == uint.MaxValue) continue;
+                                            var status = (EffectStatusIDs)val;
+                                            if (status == EffectStatusIDs.WEIGHT50) hasWeight50 = true;
+                                            else if (status == EffectStatusIDs.WEIGHT90) hasWeight90 = true;
+                                        }
+                                    }
 
-                                    uint val = statusBuffer[i];
-                                    if (val == uint.MaxValue) continue;
-                                    EffectStatusIDs status = (EffectStatusIDs)val;
+                                    bool statusConfirmed = threshold >= 90
+                                        ? hasWeight90
+                                        : (hasWeight50 || hasWeight90);
 
-                                    bool shouldAutoOff =
-                                        (prefs.AutoOffOverweightMode == ConfigProfile.OverweightAutoOffMode.Weight50 && status == EffectStatusIDs.WEIGHT50) ||
-                                        (prefs.AutoOffOverweightMode == ConfigProfile.OverweightAutoOffMode.Weight90 && status == EffectStatusIDs.WEIGHT90);
-
-                                    if (shouldAutoOff)
+                                    if (statusConfirmed)
                                     {
                                         if (ct.IsCancellationRequested || (IsAppOn != null && !IsAppOn())) return;
 
-                                        DebugLogger.Info($"Overweight {(int)prefs.AutoOffOverweightMode}%, disable now");
+                                        double pct = (double)currentWeight / maxWeight * 100.0;
+                                        DebugLogger.Info($"Overweight {pct:0.0}% (threshold {threshold}%), disable now");
                                         WorkerNotifier.RequestTurnOff("AutoOff_Overweight");
                                         WeightLimitMacro.SendOverweightMacro();
                                         return; // Stop monitoring after triggering

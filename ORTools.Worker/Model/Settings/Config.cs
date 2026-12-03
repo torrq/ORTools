@@ -25,6 +25,11 @@ public class Config
     public bool   AllowResizingWindow          { get; set; } = false;
     public bool   ShowExpPerHour               { get; set; } = false;
     public bool   CheckForUpdatesOnStartup     { get; set; } = true;
+    [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+    public Shared.Protocol.UpdateChannel UpdateChannel { get; set; } = AppConfig.preRelease
+        ? Shared.Protocol.UpdateChannel.Beta
+        : Shared.Protocol.UpdateChannel.Stable;
+    public string SkippedUpdateVersion         { get; set; } = "";
     public Shared.Protocol.ThemeMode Theme     { get; set; } = Shared.Protocol.ThemeMode.BlueLight;
     public bool   CustomThemeIsLight           { get; set; } = AppConfig.DefaultCustomThemeIsLight;
     public string CustomThemeColor             { get; set; } = AppConfig.DefaultCustomThemeColor;
@@ -34,6 +39,12 @@ public class Config
     public Shared.Protocol.AutopotPriorityMode AutopotPriorityMode { get; set; } = Shared.Protocol.AutopotPriorityMode.LowestThresholdFirst;
 
     public bool AutoSwitchProfileByChar { get; set; } = true;
+    public bool ProfilesHrCollapsed       { get; set; } = false;
+    public bool ProfilesMrCollapsed       { get; set; } = false;
+    public bool ProfilesUnsortedCollapsed { get; set; } = false;
+    public bool SuppressBulkTagPrompt     { get; set; } = false;
+    [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+    public Shared.Protocol.ProfileServerTag LastCreatedProfileTag { get; set; } = Shared.Protocol.ProfileServerTag.HR;
 
     private Dictionary<string, string> _characterProfileMap = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> CharacterProfileMap
@@ -51,6 +62,15 @@ public class Config
         set => _profileHotkeys = value != null
             ? new Dictionary<string, string>(value, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private Dictionary<string, Shared.Protocol.ProfileMeta> _profileMeta = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, Shared.Protocol.ProfileMeta> ProfileMeta
+    {
+        get => _profileMeta;
+        set => _profileMeta = value != null
+            ? new Dictionary<string, Shared.Protocol.ProfileMeta>(value, StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, Shared.Protocol.ProfileMeta>(StringComparer.OrdinalIgnoreCase);
     }
     
     public StatusLoggerConfig StatusLogger { get; set; } = new();

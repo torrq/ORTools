@@ -88,6 +88,23 @@
     <SolidColorBrush x:Key="AppDebugTextStatusKnownBrush" Color="#0F766E" />
     <SolidColorBrush x:Key="AppDebugTextStatusUnknownBrush" Color="#D97706" />
 
+    <SolidColorBrush x:Key="ProfileListBackgroundBrush" Color="#E6EAF0" />
+    <SolidColorBrush x:Key="ProfileDetailsBackgroundBrush" Color="#FFFFFF" />
+    <LinearGradientBrush x:Key="ProfileCardBackgroundBrush" StartPoint="0,0" EndPoint="0,1" ColorInterpolationMode="ScRgbLinearInterpolation">
+        <GradientStop Color="#FFFFFF" Offset="0.0" />
+        <GradientStop Color="#F8FAFC" Offset="0.5" />
+        <GradientStop Color="#EEF2F7" Offset="1.0" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ProfileCardBorderBrush" Color="#C4CFDE" />
+    <SolidColorBrush x:Key="ProfileCardHoverBorderBrush" Color="#8D9FB5" />
+
+    <SolidColorBrush x:Key="ServerHrBrush" Color="#3F7D00" />
+    <SolidColorBrush x:Key="ServerHrBgBrush" Color="#243F7D00" />
+    <SolidColorBrush x:Key="ServerHrBorderBrush" Color="#8C3F7D00" />
+    <SolidColorBrush x:Key="ServerMrBrush" Color="#E11D48" />
+    <SolidColorBrush x:Key="ServerMrBgBrush" Color="#24E11D48" />
+    <SolidColorBrush x:Key="ServerMrBorderBrush" Color="#8CE11D48" />
+
     <BitmapImage x:Key="SpammerShiftIcon" UriSource="pack://application:,,,/Assets/Icons/Spammer/shift.png" />
     <BitmapImage x:Key="SpammerMouseIcon" UriSource="pack://application:,,,/Assets/Icons/Spammer/up_and_down_arrow.png" />
 </ResourceDictionary>

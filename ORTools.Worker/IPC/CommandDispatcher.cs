@@ -32,10 +32,10 @@ public sealed class CommandDispatcher
                 await _core.HandleSwitchProfile(sp.ProfileName, sp.PreserveActiveState); break;
 
             case CreateProfileCommand crp:
-                await _core.HandleCreateProfile(crp.ProfileName); break;
+                await _core.HandleCreateProfile(crp.ProfileName, crp.Tag); break;
 
             case CopyProfileCommand cop:
-                await _core.HandleCopyProfile(cop.SourceProfile, cop.NewProfileName); break;
+                await _core.HandleCopyProfile(cop.SourceProfile, cop.NewProfileName, cop.Tag); break;
 
             case RenameProfileCommand rep:
                 await _core.HandleRenameProfile(rep.OldProfileName, rep.NewProfileName); break;
@@ -54,6 +54,27 @@ public sealed class CommandDispatcher
 
             case SetProfileHotkeyCommand sph:
                 await _core.HandleSetProfileHotkey(sph.ProfileName, sph.Hotkey); break;
+
+            case SetProfileMetaCommand spm:
+                await _core.HandleSetProfileMeta(spm.ProfileName, spm.Note, spm.Color); break;
+
+            case TagProfileCommand tp:
+                await _core.HandleTagProfile(tp.ProfileName, tp.Tag, tp.SwitchToAfter); break;
+
+            case SetProfileGroupCollapsedCommand spgc:
+                await _core.HandleSetProfileGroupCollapsed(spgc.Group, spgc.IsCollapsed); break;
+
+            case TagAllUnsortedCommand tau:
+                await _core.HandleTagAllUnsorted(tau.Tag); break;
+
+            case SetSuppressBulkTagPromptCommand ssb:
+                await _core.HandleSetSuppressBulkTagPrompt(ssb.Suppress); break;
+
+            case SetUpdatePrefsCommand sup:
+                await _core.HandleSetUpdatePrefs(sup.Channel, sup.SkippedVersion); break;
+
+            case ResetSessionStatsCommand:
+                await _core.HandleResetSessionStats(); break;
 
             case ImportProfilesCommand ip:
                 await _core.HandleImportProfiles(ip.FilePaths); break;

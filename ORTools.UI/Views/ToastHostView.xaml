@@ -1,0 +1,92 @@
+<UserControl x:Class="ORTools.UI.Views.ToastHostView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:ORTools.UI.Services"
+             Background="{x:Null}"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Bottom"
+             Margin="0,0,14,14">
+    <ItemsControl ItemsSource="{x:Static services:ToastService.Items}">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type services:ToastItem}">
+                <Border Background="{DynamicResource AppSurfaceBrush}"
+                        BorderBrush="{DynamicResource AppBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Margin="0,6,0,0"
+                        MaxWidth="360"
+                        MinWidth="220"
+                        Cursor="Hand"
+                        MouseLeftButtonUp="Toast_MouseLeftButtonUp">
+                    <Border.Effect>
+                        <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="3" Opacity="0.45" />
+                    </Border.Effect>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="4" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Severity Accent Bar -->
+                        <Border Grid.Column="0" CornerRadius="6,0,0,6">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource AppSuccessBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                            <Setter Property="Background" Value="{DynamicResource AppWarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Level}" Value="Error">
+                                            <Setter Property="Background" Value="{DynamicResource AppDangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
+
+                        <!-- Icon -->
+                        <TextBlock Grid.Column="1"
+                                   FontFamily="pack://application:,,,/Fonts/#lucide"
+                                   Text="{Binding IconGlyph}"
+                                   FontSize="15"
+                                   VerticalAlignment="Center"
+                                   Margin="10,9,8,9">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource AppSuccessBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                            <Setter Property="Foreground" Value="{DynamicResource AppWarningBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Level}" Value="Error">
+                                            <Setter Property="Foreground" Value="{DynamicResource AppDangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <!-- Message -->
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding Message}"
+                                   Foreground="{DynamicResource AppTextBrush}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   Margin="0,8,8,8" />
+
+                        <!-- Close -->
+                        <TextBlock Grid.Column="3"
+                                   Text="✕"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource AppSubtleBrush}"
+                                   VerticalAlignment="Top"
+                                   Margin="0,7,9,0" />
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

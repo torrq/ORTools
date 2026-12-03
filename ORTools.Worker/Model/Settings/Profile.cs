@@ -1,5 +1,6 @@
 using System.IO;
 using Newtonsoft.Json.Linq;
+using ORTools.Shared.Protocol;
 using ORTools.Worker.Model.Tabs;
 
 namespace ORTools.Worker;
@@ -70,25 +71,41 @@ public class Profile
         return action.GetConfiguration();
     }
 
-    public static List<string> ListAll()
+    public static Dictionary<string, ProfileServerTag> ListAllWithTags()
     {
-        var profiles = new List<string>();
-        try
+        var result = new Dictionary<string, ProfileServerTag>(StringComparer.OrdinalIgnoreCase);
+        void ScanDir(string dir, ProfileServerTag tag)
         {
-            foreach (string file in Directory.GetFiles(AppConfig.ProfileFolder, "*.json"))
+            if (!Directory.Exists(dir)) return;
+            foreach (string file in Directory.GetFiles(dir, "*.json"))
             {
                 string fileName = Path.GetFileNameWithoutExtension(file);
-                if (!string.IsNullOrWhiteSpace(fileName))
+                if (!string.IsNullOrWhiteSpace(fileName) && !result.ContainsKey(fileName))
                 {
-                    profiles.Add(fileName);
+                    result[fileName] = tag;
                 }
             }
         }
+
+        try
+        {
+            ScanDir(AppConfig.ProfileHrFolder, ProfileServerTag.HR);
+            ScanDir(AppConfig.ProfileMrFolder, ProfileServerTag.MR);
+            ScanDir(AppConfig.ProfileFolder, ProfileServerTag.Unsorted);
+        }
         catch (Exception ex)
         {
-            DebugLogger.Warning($"Profile.ListAll: {ex.Message}");
+            DebugLogger.Warning($"Profile.ListAllWithTags: {ex.Message}");
         }
-        return profiles.OrderBy(p => p == "Default" ? 0 : 1).ThenBy(p => p).ToList();
+        return result;
+    }
+
+    public static List<string> ListAll()
+    {
+        return ListAllWithTags().Keys
+            .OrderBy(p => p == "Default" ? 0 : 1)
+            .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 }
 
@@ -119,15 +136,37 @@ public static class ProfileSingleton
         return string.IsNullOrWhiteSpace(sanitized) ? "Default" : sanitized;
     }
 
-    /// <summary>
-    /// Resolves the absolute JSON file path for a profile and validates that it remains strictly
-    /// contained within <see cref="AppConfig.ProfileFolder"/> (Path Traversal Protection).
-    /// </summary>
-    public static string GetProfileFilePath(string profileName)
+    public static void EnsureProfileFoldersExist()
+    {
+        if (!Directory.Exists(AppConfig.ProfileFolder))
+            Directory.CreateDirectory(AppConfig.ProfileFolder);
+        if (!Directory.Exists(AppConfig.ProfileHrFolder))
+            Directory.CreateDirectory(AppConfig.ProfileHrFolder);
+        if (!Directory.Exists(AppConfig.ProfileMrFolder))
+            Directory.CreateDirectory(AppConfig.ProfileMrFolder);
+    }
+
+    public static string GetFolderForTag(ProfileServerTag tag) => tag switch
+    {
+        ProfileServerTag.HR => AppConfig.ProfileHrFolder,
+        ProfileServerTag.MR => AppConfig.ProfileMrFolder,
+        _                   => AppConfig.ProfileFolder
+    };
+
+    public static ProfileServerTag GetProfileTag(string profileName)
+    {
+        string safeName = SanitizeProfileName(profileName);
+        if (File.Exists(GetProfileFilePath(safeName, ProfileServerTag.HR))) return ProfileServerTag.HR;
+        if (File.Exists(GetProfileFilePath(safeName, ProfileServerTag.MR))) return ProfileServerTag.MR;
+        return ProfileServerTag.Unsorted;
+    }
+
+    public static string GetProfileFilePath(string profileName, ProfileServerTag tag)
     {
         string safeName = SanitizeProfileName(profileName);
         string baseFolder = Path.GetFullPath(AppConfig.ProfileFolder);
-        string fullPath = Path.GetFullPath(Path.Combine(baseFolder, safeName + ".json"));
+        string targetFolder = Path.GetFullPath(GetFolderForTag(tag));
+        string fullPath = Path.GetFullPath(Path.Combine(targetFolder, safeName + ".json"));
 
         if (!fullPath.StartsWith(baseFolder, StringComparison.OrdinalIgnoreCase))
         {
@@ -135,6 +174,68 @@ public static class ProfileSingleton
         }
 
         return fullPath;
+    }
+
+    /// <summary>
+    /// Resolves the absolute JSON file path for a profile across HR, MR, and Unsorted folders,
+    /// defaulting to the active ServerMode folder if it does not yet exist.
+    /// </summary>
+    public static string GetProfileFilePath(string profileName)
+    {
+        string safeName = SanitizeProfileName(profileName);
+        string hrPath = GetProfileFilePath(safeName, ProfileServerTag.HR);
+        if (File.Exists(hrPath)) return hrPath;
+
+        string mrPath = GetProfileFilePath(safeName, ProfileServerTag.MR);
+        if (File.Exists(mrPath)) return mrPath;
+
+        string unsortedPath = GetProfileFilePath(safeName, ProfileServerTag.Unsorted);
+        if (File.Exists(unsortedPath)) return unsortedPath;
+
+        var defaultTag = AppConfig.IsHighRate ? ProfileServerTag.HR : ProfileServerTag.MR;
+        return GetProfileFilePath(safeName, defaultTag);
+    }
+
+    public static void TagProfile(string profileName, ProfileServerTag targetTag)
+    {
+        lock (_lock)
+        {
+            EnsureProfileFoldersExist();
+            string safeName = SanitizeProfileName(profileName);
+            string currentPath = GetProfileFilePath(safeName);
+            string targetPath = GetProfileFilePath(safeName, targetTag);
+
+            if (!File.Exists(currentPath))
+                throw new Exception($"Profile '{safeName}' does not exist.");
+
+            if (!string.Equals(currentPath, targetPath, StringComparison.OrdinalIgnoreCase))
+            {
+                File.Move(currentPath, targetPath, overwrite: true);
+            }
+        }
+    }
+
+    public static int TagAllUnsorted(ProfileServerTag targetTag)
+    {
+        if (targetTag == ProfileServerTag.Unsorted) return 0;
+        lock (_lock)
+        {
+            EnsureProfileFoldersExist();
+            int moved = 0;
+            foreach (string file in Directory.GetFiles(AppConfig.ProfileFolder, "*.json"))
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                string safeName = SanitizeProfileName(name);
+                string targetPath = GetProfileFilePath(safeName, targetTag);
+                if (!string.Equals(file, targetPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Move(file, targetPath, overwrite: true);
+                    moved++;
+                }
+            }
+            return moved;
+        }
     }
 
     private static T TryDeserialize<T>(dynamic rawObject, IAction action, T defaultValue)
@@ -278,15 +379,24 @@ public static class ProfileSingleton
 
     public static void Create(string profileName)
     {
+        var defaultTag = AppConfig.IsHighRate ? ProfileServerTag.HR : ProfileServerTag.MR;
+        Create(profileName, defaultTag);
+    }
+
+    public static void Create(string profileName, ProfileServerTag tag)
+    {
         lock (_lock)
         {
             string safeName = SanitizeProfileName(profileName);
-            string jsonFile = GetProfileFilePath(safeName);
+            string existingPath = GetProfileFilePath(safeName);
+            if (File.Exists(existingPath)) return;
+            string jsonFile = tag == ProfileServerTag.Unsorted
+                ? GetProfileFilePath(safeName)
+                : GetProfileFilePath(safeName, tag);
             if (File.Exists(jsonFile)) return;
             try
             {
-                if (!Directory.Exists(AppConfig.ProfileFolder))
-                    Directory.CreateDirectory(AppConfig.ProfileFolder);
+                EnsureProfileFoldersExist();
                 ClearProfile(safeName);
                 
                 var config = ConfigGlobal.GetConfig();
@@ -321,7 +431,8 @@ public static class ProfileSingleton
             string safeOld = SanitizeProfileName(oldName);
             string safeNew = SanitizeProfileName(newName);
             string oldPath = GetProfileFilePath(safeOld);
-            string newPath = GetProfileFilePath(safeNew);
+            var tag = GetProfileTag(safeOld);
+            string newPath = GetProfileFilePath(safeNew, tag);
 
             if (safeOld == "Default") throw new Exception("Cannot rename the Default profile.");
             if (!File.Exists(oldPath))  throw new Exception("Profile file does not exist.");
@@ -331,14 +442,15 @@ public static class ProfileSingleton
         }
     }
 
-    public static void Copy(string sourceProfile, string newProfileName)
+    public static void Copy(string sourceProfile, string newProfileName, ProfileServerTag targetTag = ProfileServerTag.Unsorted)
     {
         lock (_lock)
         {
             string safeSource = SanitizeProfileName(sourceProfile);
             string safeTarget = SanitizeProfileName(newProfileName);
             string sourcePath = GetProfileFilePath(safeSource);
-            string targetPath = GetProfileFilePath(safeTarget);
+            var tag = targetTag != ProfileServerTag.Unsorted ? targetTag : GetProfileTag(safeSource);
+            string targetPath = GetProfileFilePath(safeTarget, tag);
 
             if (!File.Exists(sourcePath)) throw new Exception("Source profile does not exist.");
             if (File.Exists(targetPath))  throw new Exception("A profile with that name already exists.");
@@ -362,8 +474,7 @@ public static class ProfileSingleton
 
         lock (_lock)
         {
-            if (!Directory.Exists(AppConfig.ProfileFolder))
-                Directory.CreateDirectory(AppConfig.ProfileFolder);
+            EnsureProfileFoldersExist();
 
             string rawName = Path.GetFileNameWithoutExtension(sourceFilePath);
             string baseName = SanitizeProfileName(rawName);

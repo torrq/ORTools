@@ -80,6 +80,11 @@ public partial class AutobuffSkillViewModel : ObservableObject
 
             Delay = config.Delay;
 
+            if (!MatchesStructure(config.Groups))
+            {
+                SkillGroups.Clear();
+            }
+
             if (SkillGroups.Count == 0)
             {
                 foreach (var groupData in config.Groups)
@@ -133,6 +138,26 @@ public partial class AutobuffSkillViewModel : ObservableObject
             _isUpdatingFromServer = false;
             ConfigUpdated?.Invoke();
         });
+    }
+
+    private bool MatchesStructure(List<AutobuffSkillGroupData> groups)
+    {
+        if (SkillGroups.Count != groups.Count) return false;
+        for (int g = 0; g < groups.Count; g++)
+        {
+            if (SkillGroups[g].GroupName != groups[g].GroupName) return false;
+            var vmItems = SkillGroups[g].Items;
+            var dataItems = groups[g].Items;
+            if (vmItems.Count != dataItems.Count) return false;
+            for (int i = 0; i < dataItems.Count; i++)
+            {
+                if (vmItems[i].Name != dataItems[i].Name ||
+                    vmItems[i].DisplayName != dataItems[i].DisplayName ||
+                    vmItems[i].IconName != dataItems[i].IconName)
+                    return false;
+            }
+        }
+        return true;
     }
 
     partial void OnDelayChanged(int value)

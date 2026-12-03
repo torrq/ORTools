@@ -24,7 +24,33 @@ public sealed record CharacterUpdate(
     string ActiveStatuses) : IIpcMessage
 ;
 
-public sealed record ProcessEntry(string Id, string DisplayName);
+public sealed record CharacterInfoUpdate(
+    bool IsConnected,
+    int StrBase, int StrBonus,
+    int AgiBase, int AgiBonus,
+    int VitBase, int VitBonus,
+    int IntBase, int IntBonus,
+    int DexBase, int DexBonus,
+    int LukBase, int LukBonus,
+    int AtkBase, int AtkBonus,
+    int MatkBase, int MatkBonus,
+    int DefBase, int DefBonus,
+    int MdefBase, int MdefBonus,
+    int Hit, int Critical,
+    int FleeBase, int FleeBonus,
+    int Aspd, int WalkSpeed,
+    uint StatusPoints, uint SkillPoints,
+    uint Zeny) : IIpcMessage
+;
+
+public enum ProfileServerTag
+{
+    Unsorted = 0,
+    HR = 1,
+    MR = 2
+}
+
+public sealed record ProcessEntry(string Id, string DisplayName, int ServerMode = 1);
 
 public sealed record ProcessListUpdate(List<ProcessEntry> Processes) : IIpcMessage
 ;
@@ -34,13 +60,28 @@ public sealed record ProfileListUpdate(
     string CurrentProfile,
     Dictionary<string, List<string>>? LinkedCharacters = null,
     Dictionary<string, string>? ProfileHotkeys = null,
-    bool AutoSwitchProfileByChar = true) : IIpcMessage
+    bool AutoSwitchProfileByChar = true,
+    Dictionary<string, ProfileMeta>? ProfileMeta = null,
+    Dictionary<string, ProfileServerTag>? ProfileTags = null,
+    bool HrCollapsed = false,
+    bool MrCollapsed = false,
+    bool UnsortedCollapsed = false,
+    ProfileServerTag LastCreatedProfileTag = ProfileServerTag.HR) : IIpcMessage
+;
+
+public sealed record UnsortedProfilePromptUpdate(string ProfileName) : IIpcMessage
+;
+
+public sealed record BulkUnsortedProfilesPromptUpdate(int UnsortedCount, string ActiveProfileName, bool ActiveIsUnsorted) : IIpcMessage
 ;
 
 public sealed record LogMessageUpdate(string Level, string Message) : IIpcMessage
 ;
 
 public sealed record ErrorUpdate(string Message) : IIpcMessage
+;
+
+public sealed record NotificationUpdate(string Message, string Level = "Info") : IIpcMessage
 ;
 
 // ── Autopot config (Worker → UI) ──────────────────────────────────────────────
@@ -141,7 +182,21 @@ public sealed record GlobalConfigUpdate(
     bool CustomThemeIsLight,
     string CustomThemeColor,
     HoldMultiKeyMode HoldMultiKeyMode = HoldMultiKeyMode.RoundRobinAll,
-    AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst) : IIpcMessage
+    AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst,
+    UpdateChannel UpdateChannel = UpdateChannel.Stable,
+    string SkippedUpdateVersion = "") : IIpcMessage
+;
+
+public sealed record SessionStatsUpdate(
+    long TotalHpPots,
+    long TotalSpPots,
+    long TotalBuffsCast,
+    long TotalDebuffsCured,
+    long ActiveSeconds,
+    Dictionary<string, long> HpPotsByKey,
+    Dictionary<string, long> SpPotsByKey,
+    Dictionary<string, long> BuffsByName,
+    Dictionary<string, long> DebuffsByName) : IIpcMessage
 ;
 
 public sealed record CityListUpdate(List<string> Cities) : IIpcMessage
