@@ -117,6 +117,8 @@ public static partial class UpdateCheckerService
             string? assetSha256 = null;
             if (releaseEl.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
             {
+                string? fallbackZipUrl = null;
+                string? fallbackSha256 = null;
                 foreach (var asset in assetsEl.EnumerateArray())
                 {
                     string assetName = asset.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "";
@@ -128,6 +130,18 @@ public static partial class UpdateCheckerService
                             assetSha256 = NormalizeSha256(dEl.GetString());
                         break;
                     }
+                    if (fallbackZipUrl == null && assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (asset.TryGetProperty("browser_download_url", out var urlEl))
+                            fallbackZipUrl = urlEl.GetString();
+                        if (asset.TryGetProperty("digest", out var dEl))
+                            fallbackSha256 = NormalizeSha256(dEl.GetString());
+                    }
+                }
+                if (assetZipUrl == null)
+                {
+                    assetZipUrl = fallbackZipUrl;
+                    assetSha256 = fallbackSha256;
                 }
             }
 

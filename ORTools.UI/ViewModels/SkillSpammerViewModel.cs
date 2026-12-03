@@ -59,10 +59,10 @@ public partial class SkillSpammerViewModel : ObservableObject
     private int _serverMode = ThemeService.ServerMode;
 
     [ObservableProperty]
-    private string _questBannerVariant = "MrDark";
+    private string _mrQuestBannerVariant = "MrDark";
 
     [ObservableProperty]
-    private string _questUrl = "https://torrq.github.io/osro-quests-mr/";
+    private string _hrQuestBannerVariant = "HrDark";
 
     public ObservableCollection<SpammerKeyViewModel> AllKeys { get; } = new();
     public ObservableCollection<SpammerKeyViewModel> FKeys { get; } = new();
@@ -109,11 +109,9 @@ public partial class SkillSpammerViewModel : ObservableObject
 
     private void UpdateQuestBanner()
     {
-        string modePrefix = _serverMode == 1 ? "Hr" : "Mr";
-        string modeSlug   = _serverMode == 1 ? "hr" : "mr";
-        string polarity   = ThemeService.IsCurrentThemeLight ? "Light" : "Dark";
-        QuestBannerVariant = $"{modePrefix}{polarity}";
-        QuestUrl = $"https://torrq.github.io/osro-quests-{modeSlug}/";
+        string polarity = ThemeService.IsCurrentThemeLight ? "Light" : "Dark";
+        MrQuestBannerVariant = $"Mr{polarity}";
+        HrQuestBannerVariant = $"Hr{polarity}";
     }
 
     private void OnConfigReceived(SkillSpammerConfigUpdate config)
@@ -175,8 +173,10 @@ public partial class SkillSpammerViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenQuestLink()
+    private void OpenQuestLink(string? serverSlug)
     {
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(QuestUrl) { UseShellExecute = true });
+        string slug = string.Equals(serverSlug, "mr", StringComparison.OrdinalIgnoreCase) ? "mr" : "hr";
+        string url = $"https://torrq.github.io/osro-quests-{slug}/";
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
     }
 }

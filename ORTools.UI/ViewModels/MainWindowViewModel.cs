@@ -44,12 +44,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
     [ObservableProperty] private string _toggleKey = "None";
     [ObservableProperty] private string _appTitle = "OSRO Tools";
     [ObservableProperty] private string _baseAppTitle = "OSRO Tools";
-    [ObservableProperty] private string _appLogoSource = "pack://application:,,,/ORTools;component/Views/ortools-hr.png";
-#if SERVERMODE_HR
-    private readonly string _baseIconPath = "pack://application:,,,/ORTools;component/Views/ortools-hr.ico";
-#else
-    private readonly string _baseIconPath = "pack://application:,,,/ORTools;component/Views/ortools-mr.ico";
-#endif
+    [ObservableProperty] private string _appLogoSource = "pack://application:,,,/ORTools;component/Views/ortools.png";
+    private readonly string _baseIconPath = "pack://application:,,,/ORTools;component/Views/ortools.ico";
 
     private ImageSource? _trayIconOn;
     private ImageSource? _trayIconOff;
@@ -414,9 +410,6 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
             ToggleKey       = u.ToggleKey ?? "None";
             BaseAppTitle   = u.AppTitle ?? "OSRO Tools";
             UpdateAppTitle();
-            AppLogoSource   = u.ServerMode == 1
-                ? "pack://application:,,,/ORTools;component/Views/ortools-hr.png"
-                : "pack://application:,,,/ORTools;component/Views/ortools-mr.png";
             ORTools.UI.Services.ThemeService.SetServerMode(u.ServerMode);
             if (_currentServerMode != u.ServerMode)
             {

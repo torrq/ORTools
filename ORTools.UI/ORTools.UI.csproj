@@ -9,16 +9,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>ORTools</AssemblyName>
     <RootNamespace>ORTools.UI</RootNamespace>
-    <ApplicationIcon Condition="'$(ServerMode)' == 'HR'">Views\ortools-hr.ico</ApplicationIcon>
-    <ApplicationIcon Condition="'$(ServerMode)' == 'MR'">Views\ortools-mr.ico</ApplicationIcon>
+    <ApplicationIcon>Views\ortools.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <None Remove="Views\ortools-hr.png" />
-    <None Remove="Views\ortools-mr.png" />
+    <None Remove="Views\ortools.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Views\ortools-hr.ico" />
-    <Resource Include="Views\ortools-mr.ico" />
+    <Resource Include="Views\ortools.ico" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
@@ -28,8 +25,7 @@
     <ProjectReference Include="..\ORTools.Worker\ORTools.Worker.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Views\ortools-hr.png" />
-    <Resource Include="Views\ortools-mr.png" />
+    <Resource Include="Views\ortools.png" />
     <Resource Include="Assets\**\*.png" />
     <Resource Include="Assets\**\*.gif" />
     <Resource Include="Fonts\**\*.ttf" />

@@ -1990,8 +1990,7 @@ public sealed class WorkerCore : IDisposable
 
     private string GetAppTitle()
     {
-        string mode = AppConfig.IsHighRate ? "HR" : "MR";
-        string title = $"{AppConfig.Name} {AppConfig.Version}/{mode}";
+        string title = $"{AppConfig.Name} {AppConfig.Version}";
         if (AppConfig.preRelease)
         {
             title += $" ({AppConfig.preReleaseTag})";
