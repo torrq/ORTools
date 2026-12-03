@@ -87,6 +87,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private int _macroSwitchRows = 4;
     [ObservableProperty] private int _atkDefRows = 2;
     [ObservableProperty] private string _defaultToggleStateKey = "None";
+    [ObservableProperty] private bool _showGuildEmblem = true;
     [ObservableProperty] private HoldMultiKeyMode _holdMultiKeyMode = HoldMultiKeyMode.RoundRobinAll;
     [ObservableProperty] private AutopotPriorityMode _autopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst;
 
@@ -226,6 +227,7 @@ public partial class SettingsViewModel : ObservableObject
             AlwaysOnTop = update.AlwaysOnTop;
             AllowResizingWindow = update.AllowResizingWindow;
             ShowExpPerHour = update.ShowExpPerHour;
+            ShowGuildEmblem = update.ShowGuildEmblem;
             CheckForUpdatesOnStartup = update.CheckForUpdatesOnStartup;
             Theme = update.Theme;
             CustomThemeIsLight = update.CustomThemeIsLight;
@@ -284,6 +286,7 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnAlwaysOnTopChanged(bool value) => SendGlobalUpdate();
     partial void OnAllowResizingWindowChanged(bool value) => SendGlobalUpdate();
     partial void OnShowExpPerHourChanged(bool value) => SendGlobalUpdate();
+    partial void OnShowGuildEmblemChanged(bool value) => SendGlobalUpdate();
     partial void OnCheckForUpdatesOnStartupChanged(bool value) => SendGlobalUpdate();
     
     partial void OnThemeChanged(ThemeMode value)
@@ -432,7 +435,8 @@ public partial class SettingsViewModel : ObservableObject
             CustomThemeIsLight: CustomThemeIsLight,
             CustomThemeColor: CustomThemeColor,
             HoldMultiKeyMode: HoldMultiKeyMode,
-            AutopotPriorityMode: AutopotPriorityMode
+            AutopotPriorityMode: AutopotPriorityMode,
+            ShowGuildEmblem: ShowGuildEmblem
         );
         _worker.Send(cmd);
     }

@@ -32,7 +32,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
     [RelayCommand]
     private void ToggleColor()
     {
-        Settings.Theme = ThemeService.GetNextColorTheme();
+        bool isLight = ThemeService.IsCurrentThemeLight;
+        ThemeMode next = ThemeService.GetNextColorTheme();
+        if (next == ThemeMode.Custom && Settings.CustomThemeIsLight != isLight)
+        {
+            Settings.CustomThemeIsLight = isLight;
+        }
+        Settings.Theme = next;
     }
 
     // ── Connection ────────────────────────────────────────────────────────────
@@ -51,6 +57,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
     private ImageSource? _trayIconOff;
 
     [ObservableProperty] private ImageSource? _trayIconSource;
+    [ObservableProperty] private ImageSource? _guildAvatarSource;
+    [ObservableProperty] private double _guildAvatarWidth = 96;
+    [ObservableProperty] private double _guildAvatarHeight = 96;
+    [ObservableProperty] private bool   _isGuildAvatarVisible;
+    private ImageSource? _latestGuildEmblem;
+    private bool _isCharacterLoggedIn;
     [ObservableProperty] private bool   _isClientConnected;
     [ObservableProperty] private string _connectedProcessName = "";
 
@@ -265,6 +277,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         worker.ClientStateReceived += OnClientState;
         worker.HpSpReceived        += OnHpSp;
         worker.CharacterReceived   += OnCharacter;
+        worker.GuildEmblemReceived += OnGuildEmblem;
         worker.ProcessListReceived += OnProcessList;
         worker.ConnectionChanged   += OnConnectionChanged;
         worker.ProfileListReceived += OnProfileList;
@@ -273,6 +286,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         worker.ErrorReceived       += OnError;
         worker.NotificationReceived += OnNotification;
         worker.GlobalConfigReceived += OnGlobalConfig;
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.ShowGuildEmblem))
+                UpdateGuildAvatarVisibility();
+        };
         worker.LogMessageReceived  += OnLogMessage;
         worker.AutoOffTimerStateReceived += OnAutoOffTimerState;
 
@@ -410,6 +428,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
             ToggleKey       = u.ToggleKey ?? "None";
             BaseAppTitle   = u.AppTitle ?? "OSRO Tools";
             UpdateAppTitle();
+            UpdateGuildAvatarVisibility();
             ORTools.UI.Services.ThemeService.SetServerMode(u.ServerMode);
             if (_currentServerMode != u.ServerMode)
             {
@@ -462,6 +481,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
 
             if (!IsClientConnected)
             {
+                _isCharacterLoggedIn = false;
+                _latestGuildEmblem = null;
                 _suppressProcessCommand = true;
                 SelectedProcess = null;
                 _suppressProcessCommand = false;
@@ -471,6 +492,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
                     ClearCharacterInfo();
                 }
             }
+            UpdateGuildAvatarVisibility();
 
             if (IsClientConnected && !string.IsNullOrEmpty(ConnectedProcessName) && ProcessList.Count > 0)
             {
@@ -483,6 +505,47 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
                 }
             }
         });
+
+    private void OnGuildEmblem(GuildEmblemUpdate u) =>
+        Post(() =>
+        {
+            if (u.GuildId == 0 || u.EmblemId == 0 || u.BgraPixels == null || u.Width <= 0 || u.Height <= 0)
+            {
+                _latestGuildEmblem = null;
+            }
+            else
+            {
+                int stride = u.Width * 4;
+                if (u.BgraPixels.Length < stride * u.Height)
+                {
+                    _latestGuildEmblem = null;
+                }
+                else
+                {
+                    var bmp = System.Windows.Media.Imaging.BitmapSource.Create(
+                        u.Width, u.Height, 96, 96,
+                        PixelFormats.Bgra32, null, u.BgraPixels, stride);
+                    bmp.Freeze();
+                    _latestGuildEmblem = bmp;
+                    _isCharacterLoggedIn = true;
+
+                    int maxDim = Math.Max(1, Math.Max(u.Width, u.Height));
+                    int scale = 1;
+                    while (maxDim * (scale * 2) <= 96)
+                        scale *= 2;
+                    GuildAvatarWidth = u.Width * scale;
+                    GuildAvatarHeight = u.Height * scale;
+                }
+            }
+            UpdateGuildAvatarVisibility();
+        });
+
+    private void UpdateGuildAvatarVisibility()
+    {
+        bool show = Settings.ShowGuildEmblem && IsApplicationOn && IsClientConnected && _isCharacterLoggedIn && _latestGuildEmblem != null;
+        GuildAvatarSource = show ? _latestGuildEmblem : null;
+        IsGuildAvatarVisible = show;
+    }
 
     private void OnHpSp(HpSpUpdate u) =>
         Post(() =>
@@ -530,6 +593,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         Post(() =>
         {
             if (!IsClientConnected) return;
+
+            if (!string.IsNullOrWhiteSpace(u.Name))
+                _isCharacterLoggedIn = true;
+            UpdateGuildAvatarVisibility();
 
             CharacterName = u.Name;
             JobName       = JobList.GetNameById((int)u.JobId);
@@ -630,9 +697,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
             InfoSeparator1Text = " / ";
             InfoLvLabel2Text = "Lv";
             InfoLvValue2Text = $"{u.JobLevel}";
-            InfoSeparator2Text = " / ";
-            InfoExpLabelText = "Exp";
-            InfoExpValueText = expPct;
+            bool isMaxExp = u.ExpToLevel == 0 || (double)u.Exp / u.ExpToLevel * 100.0 >= 100.0;
+            if (isMaxExp)
+            {
+                InfoSeparator2Text = "";
+                InfoExpLabelText = "";
+                InfoExpValueText = "";
+            }
+            else
+            {
+                InfoSeparator2Text = " / ";
+                InfoExpLabelText = "Exp";
+                InfoExpValueText = expPct;
+            }
         });
 
     private void OnProcessList(ProcessListUpdate u) =>
@@ -652,10 +729,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
             }
         });
 
+    private string _authoritativeProfile = "Default";
+
     private void OnProfileList(ProfileListUpdate u) =>
         Post(() =>
         {
             _suppressProfileCommand = true;
+            _authoritativeProfile = u.CurrentProfile;
             ProfileList    = u.Profiles;
             _allProfileDropdownItems = u.Profiles.Select(name =>
             {
@@ -691,6 +771,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
             else
             {
                 ProfileDropdownItems = _allProfileDropdownItems;
+            }
+
+            if (!string.IsNullOrEmpty(_authoritativeProfile) &&
+                ProfileDropdownItems.Any(i => string.Equals(i.Name, _authoritativeProfile, StringComparison.OrdinalIgnoreCase)))
+            {
+                CurrentProfile = _authoritativeProfile;
+                OnPropertyChanged(nameof(CurrentProfile));
             }
         }
         finally
@@ -865,6 +952,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
 
     private void ClearCharacterInfo()
     {
+        _isCharacterLoggedIn = false;
+        UpdateGuildAvatarVisibility();
         CharacterName = "—";
         JobName = "";
         MapName = "";

@@ -768,6 +768,24 @@ namespace ORTools.Worker
             return (byte)ReadMemory(this.Addresses.CharacterSlotAddress);
         }
 
+        public (uint guildId, uint emblemId) ReadGuildEmblemIds()
+        {
+            int addr = this.Addresses.GuildIdAddress;
+            if (addr == 0) return (0, 0);
+            byte[] bytes = PMR.ReadProcessMemory((IntPtr)addr, 8u, throwOnError: false);
+            if (bytes == null || bytes.Length < 8) return (0, 0);
+            uint guildId = BitConverter.ToUInt32(bytes, 0);
+            uint emblemId = BitConverter.ToUInt32(bytes, 4);
+            return (guildId, emblemId);
+        }
+
+        internal Model.GuildEmblemReader.DecodedEmblem? ReadGuildEmblem(uint guildId, uint emblemId)
+        {
+            string? exePath = null;
+            try { exePath = Process?.MainModule?.FileName; } catch { }
+            return Model.GuildEmblemReader.ReadEmblem(PMR, this.Addresses.TexMgrAddress, exePath, guildId, emblemId);
+        }
+
         public string ReadCurrentMap()
         {
             return ReadMemoryAsString(this.CurrentMapAddress);

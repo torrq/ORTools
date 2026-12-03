@@ -167,6 +167,7 @@
     <sys:String x:Key="S.Settings.CloseToSystray">Close to systray</sys:String>
     <sys:String x:Key="S.Settings.Advanced">Advanced</sys:String>
     <sys:String x:Key="S.Settings.ShowExpPerHour">Show Exp/hour at top</sys:String>
+    <sys:String x:Key="S.Settings.ShowGuildEmblem">Show guild emblem as logo</sys:String>
     <sys:String x:Key="S.Settings.KeepDeadClientInfo">Keep dead client info</sys:String>
 
     <!-- Settings — Behavior -->

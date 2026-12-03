@@ -24,6 +24,7 @@ public class Config
     public bool   AlwaysOnTop                  { get; set; } = false;
     public bool   AllowResizingWindow          { get; set; } = false;
     public bool   ShowExpPerHour               { get; set; } = false;
+    public bool   ShowGuildEmblem              { get; set; } = true;
     public bool   CheckForUpdatesOnStartup     { get; set; } = true;
     [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
     public Shared.Protocol.UpdateChannel UpdateChannel { get; set; } = AppConfig.preRelease

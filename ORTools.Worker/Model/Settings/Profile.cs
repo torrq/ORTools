@@ -89,13 +89,47 @@ public class Profile
 
         try
         {
-            ScanDir(AppConfig.ProfileHrFolder, ProfileServerTag.HR);
-            ScanDir(AppConfig.ProfileMrFolder, ProfileServerTag.MR);
+            if (AppConfig.IsHighRate)
+            {
+                ScanDir(AppConfig.ProfileHrFolder, ProfileServerTag.HR);
+                ScanDir(AppConfig.ProfileMrFolder, ProfileServerTag.MR);
+            }
+            else
+            {
+                ScanDir(AppConfig.ProfileMrFolder, ProfileServerTag.MR);
+                ScanDir(AppConfig.ProfileHrFolder, ProfileServerTag.HR);
+            }
             ScanDir(AppConfig.ProfileFolder, ProfileServerTag.Unsorted);
         }
         catch (Exception ex)
         {
             DebugLogger.Warning($"Profile.ListAllWithTags: {ex.Message}");
+        }
+        return result;
+    }
+
+    public static List<string> ListInFolder(ProfileServerTag tag)
+    {
+        string dir = tag switch
+        {
+            ProfileServerTag.HR => AppConfig.ProfileHrFolder,
+            ProfileServerTag.MR => AppConfig.ProfileMrFolder,
+            _ => AppConfig.ProfileFolder
+        };
+        var result = new List<string>();
+        try
+        {
+            if (!Directory.Exists(dir)) return result;
+            foreach (string file in Directory.GetFiles(dir, "*.json"))
+            {
+                string fileName = Path.GetFileNameWithoutExtension(file);
+                if (!string.IsNullOrWhiteSpace(fileName))
+                    result.Add(fileName);
+            }
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warning($"Profile.ListInFolder({tag}): {ex.Message}");
         }
         return result;
     }
@@ -156,8 +190,11 @@ public static class ProfileSingleton
     public static ProfileServerTag GetProfileTag(string profileName)
     {
         string safeName = SanitizeProfileName(profileName);
-        if (File.Exists(GetProfileFilePath(safeName, ProfileServerTag.HR))) return ProfileServerTag.HR;
-        if (File.Exists(GetProfileFilePath(safeName, ProfileServerTag.MR))) return ProfileServerTag.MR;
+        var (first, second) = AppConfig.IsHighRate
+            ? (ProfileServerTag.HR, ProfileServerTag.MR)
+            : (ProfileServerTag.MR, ProfileServerTag.HR);
+        if (File.Exists(GetProfileFilePath(safeName, first))) return first;
+        if (File.Exists(GetProfileFilePath(safeName, second))) return second;
         return ProfileServerTag.Unsorted;
     }
 
@@ -183,17 +220,20 @@ public static class ProfileSingleton
     public static string GetProfileFilePath(string profileName)
     {
         string safeName = SanitizeProfileName(profileName);
-        string hrPath = GetProfileFilePath(safeName, ProfileServerTag.HR);
-        if (File.Exists(hrPath)) return hrPath;
+        var (first, second) = AppConfig.IsHighRate
+            ? (ProfileServerTag.HR, ProfileServerTag.MR)
+            : (ProfileServerTag.MR, ProfileServerTag.HR);
 
-        string mrPath = GetProfileFilePath(safeName, ProfileServerTag.MR);
-        if (File.Exists(mrPath)) return mrPath;
+        string firstPath = GetProfileFilePath(safeName, first);
+        if (File.Exists(firstPath)) return firstPath;
+
+        string secondPath = GetProfileFilePath(safeName, second);
+        if (File.Exists(secondPath)) return secondPath;
 
         string unsortedPath = GetProfileFilePath(safeName, ProfileServerTag.Unsorted);
         if (File.Exists(unsortedPath)) return unsortedPath;
 
-        var defaultTag = AppConfig.IsHighRate ? ProfileServerTag.HR : ProfileServerTag.MR;
-        return GetProfileFilePath(safeName, defaultTag);
+        return firstPath;
     }
 
     public static void TagProfile(string profileName, ProfileServerTag targetTag)
@@ -388,10 +428,8 @@ public static class ProfileSingleton
         lock (_lock)
         {
             string safeName = SanitizeProfileName(profileName);
-            string existingPath = GetProfileFilePath(safeName);
-            if (File.Exists(existingPath)) return;
             string jsonFile = tag == ProfileServerTag.Unsorted
-                ? GetProfileFilePath(safeName)
+                ? GetProfileFilePath(safeName, ProfileServerTag.Unsorted)
                 : GetProfileFilePath(safeName, tag);
             if (File.Exists(jsonFile)) return;
             try

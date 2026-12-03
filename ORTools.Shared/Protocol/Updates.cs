@@ -24,6 +24,14 @@ public sealed record CharacterUpdate(
     string ActiveStatuses) : IIpcMessage
 ;
 
+public sealed record GuildEmblemUpdate(
+    uint GuildId,
+    uint EmblemId,
+    int Width,
+    int Height,
+    byte[]? BgraPixels) : IIpcMessage
+;
+
 public sealed record CharacterInfoUpdate(
     bool IsConnected,
     int StrBase, int StrBonus,
@@ -184,7 +192,8 @@ public sealed record GlobalConfigUpdate(
     HoldMultiKeyMode HoldMultiKeyMode = HoldMultiKeyMode.RoundRobinAll,
     AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst,
     UpdateChannel UpdateChannel = UpdateChannel.Stable,
-    string SkippedUpdateVersion = "") : IIpcMessage
+    string SkippedUpdateVersion = "",
+    bool ShowGuildEmblem = true) : IIpcMessage
 ;
 
 public sealed record SessionStatsUpdate(

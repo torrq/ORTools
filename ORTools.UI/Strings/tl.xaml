@@ -168,6 +168,7 @@
     <sys:String x:Key="S.Settings.MinimizeToSystray">I-minimize sa systray</sys:String>
     <sys:String x:Key="S.Settings.CloseToSystray">Isara sa systray</sys:String>
     <sys:String x:Key="S.Settings.ShowExpPerHour">Ipakita ang Exp/oras sa itaas</sys:String>
+    <sys:String x:Key="S.Settings.ShowGuildEmblem">Gamitin ang guild emblem</sys:String>
     <sys:String x:Key="S.Settings.KeepDeadClientInfo">Itago ang info ng patay na client</sys:String>
 
     <!-- Settings — Behavior -->

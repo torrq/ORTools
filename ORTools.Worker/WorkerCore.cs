@@ -36,7 +36,8 @@ public sealed class WorkerCore : IDisposable
             ClientListSingleton.AddClient(new Client(dto));
         }
 
-        ProfileSingleton.Create("Default");
+        ProfileSingleton.Create("Default", ProfileServerTag.HR);
+        ProfileSingleton.Create("Default", ProfileServerTag.MR);
         
         var lastProfile = ConfigGlobal.GetConfig().LastUsedProfile;
         if (string.IsNullOrEmpty(lastProfile)) lastProfile = "Default";
@@ -388,7 +389,8 @@ public sealed class WorkerCore : IDisposable
 
             await BroadcastAsync(new ClientStateUpdate(Connected: true, ProcessName: processName));
 
-            if (modeChanged)
+            bool profileChanged = await AutoSelectProfileForClientAsync(client);
+            if (modeChanged || profileChanged)
             {
                 await BroadcastAsync(new AppStateUpdate(
                     IsOn: _isOn,
@@ -401,6 +403,65 @@ public sealed class WorkerCore : IDisposable
             DebugLogger.Info($"[WorkerCore] Client connected: {processName} ({(client.ClientServerMode == 1 ? "HR" : "MR")})");
         }
         catch (Exception ex) { await BroadcastAsync(new ErrorUpdate($"Connect failed: {ex.Message}")); }
+    }
+
+    private async Task<bool> AutoSelectProfileForClientAsync(Client client)
+    {
+        var targetTag = client.ClientServerMode == 1 ? ProfileServerTag.HR : ProfileServerTag.MR;
+        var groupProfiles = Profile.ListInFolder(targetTag);
+
+        string? targetProfile = null;
+        bool created = false;
+
+        // 1. Check if the connected client's logged-in character is linked to a profile in this server group.
+        if (client.IsLoggedIn)
+        {
+            string charName = client.ReadCharacterName() ?? "";
+            var cfg = ConfigGlobal.GetConfig();
+            if (!string.IsNullOrWhiteSpace(charName) && cfg.CharacterProfileMap != null)
+            {
+                var match = cfg.CharacterProfileMap
+                    .FirstOrDefault(kvp => string.Equals(kvp.Key, charName, StringComparison.OrdinalIgnoreCase));
+                if (!string.IsNullOrEmpty(match.Value))
+                {
+                    string? inGroup = groupProfiles.FirstOrDefault(p => string.Equals(p, match.Value, StringComparison.OrdinalIgnoreCase));
+                    if (inGroup != null)
+                        targetProfile = inGroup;
+                }
+            }
+        }
+
+        // 2. Otherwise select the Default profile in this group, creating it if it doesn't exist.
+        if (targetProfile == null)
+        {
+            targetProfile = groupProfiles.FirstOrDefault(p => string.Equals(p, "Default", StringComparison.OrdinalIgnoreCase));
+
+            if (targetProfile == null)
+            {
+                ProfileSingleton.Create("Default", targetTag);
+                targetProfile = "Default";
+                created = true;
+            }
+        }
+
+        bool sameName = string.Equals(targetProfile, _currentProfileName, StringComparison.OrdinalIgnoreCase);
+        string activeFilePath = ProfileSingleton.GetProfileFilePath(targetProfile, targetTag);
+        bool sameServerFile = sameName && File.Exists(activeFilePath);
+
+        // Even if the name is "Default" in both HR and MR, switching server modes must reload from the target folder.
+        ProfileSingleton.Load(targetProfile);
+        string safeName = ProfileSingleton.GetCurrent().Name;
+        HookSkillSpammerEvents();
+        _autoOff.LoadFromProfile();
+        _currentProfileName = safeName;
+        ConfigGlobal.GetConfig().LastUsedProfile = safeName;
+        ConfigGlobal.SaveConfig();
+        RefreshToggleHotkey();
+        await BroadcastAsync(BuildProfileListUpdate());
+        DebugLogger.Info(created
+            ? $"[WorkerCore] Created and loaded default {targetTag} profile: {safeName}"
+            : $"[WorkerCore] Selected {targetTag} profile for client: {safeName}");
+        return !sameServerFile || created || true;
     }
 
     public async Task HandleDisconnectClient()
@@ -1419,6 +1480,7 @@ public sealed class WorkerCore : IDisposable
         config.AlwaysOnTop = cmd.AlwaysOnTop;
         config.AllowResizingWindow = cmd.AllowResizingWindow;
         config.ShowExpPerHour = cmd.ShowExpPerHour;
+        config.ShowGuildEmblem = cmd.ShowGuildEmblem;
         config.CheckForUpdatesOnStartup = cmd.CheckForUpdatesOnStartup;
         config.Theme = cmd.Theme;
         config.CustomThemeIsLight = cmd.CustomThemeIsLight;
@@ -2061,7 +2123,8 @@ public sealed class WorkerCore : IDisposable
             config.HoldMultiKeyMode,
             config.AutopotPriorityMode,
             config.UpdateChannel,
-            config.SkippedUpdateVersion
+            config.SkippedUpdateVersion,
+            config.ShowGuildEmblem
         );
     }
 

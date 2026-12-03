@@ -19,6 +19,9 @@ namespace ORTools.Worker.Model
         public int TextInputActiveAddress { get; init; }
         public int FocusWndPtr { get; init; }
         public uint EditCtrlVtable { get; init; }
+        public int GuildIdAddress { get; init; }
+        public int EmblemIdAddress { get; init; }
+        public int TexMgrAddress { get; init; }
 
         // ── Offsets ──
         public int StatusBufferOffset { get; init; }
@@ -44,6 +47,9 @@ namespace ORTools.Worker.Model
             TextInputActiveAddress = 0x00F33B48,
             FocusWndPtr = 0x00F33CB8,
             EditCtrlVtable = 0x00CF7C14,
+            GuildIdAddress = 0x0107AA84,
+            EmblemIdAddress = 0x0107AA88,
+            TexMgrAddress = 0x00E66F10,
             StatusBufferOffset = 0x470,
             MaxSpOffset = 4 * 3,
             ExpOffset = 4 * 2,
@@ -67,6 +73,9 @@ namespace ORTools.Worker.Model
             TextInputActiveAddress = 0x00CE6B40,
             FocusWndPtr = 0x00CE6CB8,
             EditCtrlVtable = 0x00AE2D50,
+            GuildIdAddress = 0x00E2D5C4,
+            EmblemIdAddress = 0x00E2D5C8,
+            TexMgrAddress = 0x00C1A520,
             StatusBufferOffset = 0x474,
             MaxSpOffset = 4 * 3,
             ExpOffset = 4,

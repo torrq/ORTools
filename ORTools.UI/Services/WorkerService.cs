@@ -27,6 +27,7 @@ public sealed class WorkerService : IDisposable
     public event Action<HpSpUpdate>?         HpSpReceived;
     public event Action<CharacterUpdate>?    CharacterReceived;
     public event Action<CharacterInfoUpdate>? CharacterInfoReceived;
+    public event Action<GuildEmblemUpdate>?  GuildEmblemReceived;
     public event Action<ProcessListUpdate>?  ProcessListReceived;
     public event Action<ProfileListUpdate>?  ProfileListReceived;
     public event Action<LogMessageUpdate>?   LogMessageReceived;
@@ -135,6 +136,8 @@ public sealed class WorkerService : IDisposable
                 CharacterReceived?.Invoke(update); break;
             case CharacterInfoUpdate update:
                 CharacterInfoReceived?.Invoke(update); break;
+            case GuildEmblemUpdate update:
+                GuildEmblemReceived?.Invoke(update); break;
             case ProcessListUpdate update:
                 ProcessListReceived?.Invoke(update); break;
             case ProfileListUpdate update:

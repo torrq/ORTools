@@ -208,7 +208,8 @@ public sealed record UpdateGlobalConfigCommand(
     bool CustomThemeIsLight,
     string CustomThemeColor,
     HoldMultiKeyMode HoldMultiKeyMode = HoldMultiKeyMode.RoundRobinAll,
-    AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst) : IIpcMessage
+    AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst,
+    bool ShowGuildEmblem = true) : IIpcMessage
 ;
 
 public sealed record UpdateCityListCommand(List<string> Cities) : IIpcMessage

@@ -379,6 +379,7 @@
                             </GroupBox.Header>
                             <StackPanel Margin="10">
                                 <CheckBox Content="{DynamicResource S.Settings.ShowExpPerHour}" IsChecked="{Binding ShowExpPerHour}" Foreground="{DynamicResource AppTextBrush}" Margin="0,0,0,6"/>
+                                <CheckBox Content="{DynamicResource S.Settings.ShowGuildEmblem}" IsChecked="{Binding ShowGuildEmblem}" Foreground="{DynamicResource AppTextBrush}" Margin="0,6,0,6"/>
                                 <CheckBox IsChecked="{Binding KeepDeadClientInfo}" Foreground="{DynamicResource AppTextBrush}" Margin="0,6,0,6">
                                     <CheckBox.Content>
                                         <TextBlock Text="{DynamicResource S.Settings.HideDeadClientInfo}" TextWrapping="Wrap" MaxWidth="250"/>

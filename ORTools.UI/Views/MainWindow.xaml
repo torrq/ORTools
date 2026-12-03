@@ -206,26 +206,35 @@
                     VerticalAlignment="Center"
                     Margin="0,0,16,0" Height="0"/>
 
-                <Canvas Width="96" Height="96" HorizontalAlignment="Left" Grid.ColumnSpan="2"
-                        UseLayoutRounding="True">
-                    <Rectangle Canvas.Left="4.5" Canvas.Top="4.5" Width="87" Height="87" RadiusX="19.5" RadiusY="19.5"
-                               Fill="#0F172A" Stroke="#38BDF8" StrokeThickness="2.6">
-                        <Rectangle.Effect>
-                            <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="2" Opacity="0.5" />
-                        </Rectangle.Effect>
-                    </Rectangle>
-                    <Ellipse Canvas.Left="10.6875" Canvas.Top="28.6875" Width="41.625" Height="41.625"
-                             Fill="Transparent" Stroke="#F8FAFC" StrokeThickness="9.375" />
-                    <Canvas Width="96" Height="96">
-                        <Canvas.RenderTransform>
-                            <RotateTransform Angle="-6" CenterX="67.5" CenterY="46.5" />
-                        </Canvas.RenderTransform>
-                        <Rectangle Canvas.Left="63" Canvas.Top="31.5" Width="9" Height="42" RadiusX="2.25" RadiusY="2.25"
-                                   Fill="#0284C7" />
-                        <Rectangle Canvas.Left="50.25" Canvas.Top="18.75" Width="34.5" Height="15.75" RadiusX="3" RadiusY="3"
-                                   Fill="#38BDF8" />
+                <Grid Width="96" Height="96" HorizontalAlignment="Left" Grid.ColumnSpan="2"
+                      UseLayoutRounding="True">
+                    <Canvas Width="96" Height="96"
+                            Visibility="{Binding IsGuildAvatarVisible, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                        <Rectangle Canvas.Left="4.5" Canvas.Top="4.5" Width="87" Height="87" RadiusX="19.5" RadiusY="19.5"
+                                   Fill="#0F172A" Stroke="#38BDF8" StrokeThickness="2.6">
+                            <Rectangle.Effect>
+                                <DropShadowEffect Color="Black" BlurRadius="8" ShadowDepth="2" Opacity="0.5" />
+                            </Rectangle.Effect>
+                        </Rectangle>
+                        <Ellipse Canvas.Left="10.6875" Canvas.Top="28.6875" Width="41.625" Height="41.625"
+                                 Fill="Transparent" Stroke="#F8FAFC" StrokeThickness="9.375" />
+                        <Canvas Width="96" Height="96">
+                            <Canvas.RenderTransform>
+                                <RotateTransform Angle="-6" CenterX="67.5" CenterY="46.5" />
+                            </Canvas.RenderTransform>
+                            <Rectangle Canvas.Left="63" Canvas.Top="31.5" Width="9" Height="42" RadiusX="2.25" RadiusY="2.25"
+                                       Fill="#0284C7" />
+                            <Rectangle Canvas.Left="50.25" Canvas.Top="18.75" Width="34.5" Height="15.75" RadiusX="3" RadiusY="3"
+                                       Fill="#38BDF8" />
+                        </Canvas>
                     </Canvas>
-                </Canvas>
+                    <Image Source="{Binding GuildAvatarSource}"
+                           Width="{Binding GuildAvatarWidth}" Height="{Binding GuildAvatarHeight}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="NearestNeighbor"
+                           SnapsToDevicePixels="True"
+                           Visibility="{Binding IsGuildAvatarVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </Grid>
 
                 <StackPanel Grid.Column="1"
                     VerticalAlignment="Center" Margin="40,0,0,0" Grid.IsSharedSizeScope="True">

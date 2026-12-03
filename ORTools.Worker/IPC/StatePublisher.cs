@@ -19,6 +19,10 @@ public sealed class StatePublisher : IDisposable
     private HpSpUpdate? _lastHpSp;
     private CharacterUpdate? _lastCharacter;
     private CharacterInfoUpdate? _lastCharacterInfo;
+    private int _lastEmblemPid;
+    private uint _lastGuildId;
+    private uint _lastEmblemId;
+    private GuildEmblemUpdate? _lastGuildEmblem;
 
     // Preserves non-zero + bonus stats across brief teleport / map-load blanks (5s hold)
     private string _bonusCacheIdentity = string.Empty;
@@ -68,6 +72,10 @@ public sealed class StatePublisher : IDisposable
     {
         _lastHpSp = null;
         _lastCharacter = null;
+        _lastEmblemPid = 0;
+        _lastGuildId = 0;
+        _lastEmblemId = 0;
+        _lastGuildEmblem = null;
     }
 
     public void Dispose() => Stop();
@@ -185,11 +193,14 @@ public sealed class StatePublisher : IDisposable
                             await _broadcastMsg(newInfo);
                         }
                     }
+
+                    await UpdateGuildEmblemAsync(client);
                 }
                 else
                 {
                     lastReportedName = string.Empty;
                     ClearBonusCache();
+                    await ClearGuildEmblemAsync();
                     if (_lastCharacterInfo is { IsConnected: true })
                     {
                         _lastCharacterInfo = new CharacterInfoUpdate(
@@ -212,6 +223,43 @@ public sealed class StatePublisher : IDisposable
         _bonusCacheIdentity = string.Empty;
         _cachedPrimaryBonuses = null;
         _cachedSecondaryBonuses = null;
+    }
+
+    private async Task UpdateGuildEmblemAsync(Client client)
+    {
+        var (guildId, emblemId) = client.ReadGuildEmblemIds();
+        int pid = client.Process!.Id;
+
+        if (guildId == 0 || emblemId == 0)
+        {
+            await ClearGuildEmblemAsync();
+            return;
+        }
+
+        if (pid == _lastEmblemPid && guildId == _lastGuildId && emblemId == _lastEmblemId)
+            return;
+
+        var decoded = client.ReadGuildEmblem(guildId, emblemId);
+        if (decoded == null)
+            return;
+
+        _lastEmblemPid = pid;
+        _lastGuildId = guildId;
+        _lastEmblemId = emblemId;
+        _lastGuildEmblem = new GuildEmblemUpdate(guildId, emblemId, decoded.Width, decoded.Height, decoded.BgraPixels);
+        await _broadcastMsg(_lastGuildEmblem);
+    }
+
+    private async Task ClearGuildEmblemAsync()
+    {
+        _lastEmblemPid = 0;
+        _lastGuildId = 0;
+        _lastEmblemId = 0;
+        if (_lastGuildEmblem is { GuildId: > 0 } or { EmblemId: > 0 })
+        {
+            _lastGuildEmblem = new GuildEmblemUpdate(0, 0, 0, 0, null);
+            await _broadcastMsg(_lastGuildEmblem);
+        }
     }
 
     private CharacterInfoUpdate BuildStabilizedInfo(string identity, Client.JobSnapshot j, uint zeny)
