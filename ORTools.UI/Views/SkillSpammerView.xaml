@@ -63,6 +63,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -234,9 +235,60 @@
             </GroupBox>
         </Grid>
 
+        <!-- Test Spam Mode & Click Delay Radios (Ephemeral — resets to Default on launch) -->
+        <Grid Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Grid.Column="0" Header="Spam Mode (Test)" Margin="0,0,12,0"
+                      Foreground="{DynamicResource AppTextBrush}" BorderBrush="{DynamicResource AppBorderBrush}">
+                <UniformGrid Columns="2" Margin="8,4">
+                    <RadioButton Content="1. Default" GroupName="SpamModeTestGroup"
+                                 IsChecked="{Binding IsSpamMode1, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,2,12,2"
+                                 ToolTip="1. Default: PostMessage click (v2.3 baseline)." />
+                    <RadioButton Content="2. Mouse Boost" GroupName="SpamModeTestGroup"
+                                 IsChecked="{Binding IsSpamMode2, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,2,0,2"
+                                 ToolTip="2. Mouse Boost: Classic 4RTools Speed Boost (mouse_event hardware click)." />
+                    <RadioButton Content="3. Fast Post" GroupName="SpamModeTestGroup"
+                                 IsChecked="{Binding IsSpamMode3, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,2,12,2"
+                                 ToolTip="3. Fast Post: PostMessage burst with real client coords and virtual flick (0.5ms at 0 delay)." />
+                    <RadioButton Content="4. Sync Direct" GroupName="SpamModeTestGroup"
+                                 IsChecked="{Binding IsSpamMode4, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,2,0,2"
+                                 ToolTip="4. Sync Direct: Synchronous SendMessageTimeout WndProc dispatch." />
+                </UniformGrid>
+            </GroupBox>
+
+            <GroupBox Grid.Column="1" Header="Click Delay (Test)"
+                      Foreground="{DynamicResource AppTextBrush}" BorderBrush="{DynamicResource AppBorderBrush}">
+                <StackPanel Margin="8,4">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBox Text="{Binding ClickDelay, UpdateSourceTrigger=PropertyChanged, Delay=500}"
+                                 helpers:InputHelper.IsNumericInput="True" helpers:InputHelper.NumericDefault="1"
+                                 helpers:InputHelper.NumericMin="0" helpers:InputHelper.NumericMax="50"
+                                 Style="{StaticResource NumericTextBoxStyle}" Width="42" />
+                        <TextBlock Text="ms" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource AppTextBrush}"/>
+                    </StackPanel>
+                    <RadioButton Content="1. Hold (Down → Up)" GroupName="ClickDelayStyleGroup"
+                                 IsChecked="{Binding IsClickStyleHold, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,1"
+                                 ToolTip="Sleeps Click Delay ms between LBUTTONDOWN and LBUTTONUP." />
+                    <RadioButton Content="2. Pre-Click (Key → Click)" GroupName="ClickDelayStyleGroup"
+                                 IsChecked="{Binding IsClickStylePreClick, Mode=TwoWay}"
+                                 Foreground="{DynamicResource AppTextBrush}" VerticalAlignment="Center" Margin="0,1"
+                                 ToolTip="Sleeps Click Delay ms after skill key before firing LBUTTONDOWN + LBUTTONUP." />
+                </StackPanel>
+            </GroupBox>
+        </Grid>
+
         <!-- Banner and Links -->
-        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,10,0,0" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Image Source="pack://application:,,,/Assets/Banners/server_banner.png" Height="106" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" RenderOptions.EdgeMode="Aliased" />
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,6,0,0" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Image Source="pack://application:,,,/Assets/Banners/server_banner.png" Height="64" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" RenderOptions.EdgeMode="Aliased" />
             <Grid Margin="0,5,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>

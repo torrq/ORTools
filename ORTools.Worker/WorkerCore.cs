@@ -515,6 +515,17 @@ public sealed class WorkerCore : IDisposable
     {
         var cfg = ConfigGlobal.GetConfig();
         var profileTags = Profile.ListAllWithTags();
+        var taggedProfiles = Profile.ListAllTagged()
+            .OrderBy(p => p.Tag switch
+            {
+                ProfileServerTag.HR => 0,
+                ProfileServerTag.MR => 1,
+                _ => 2
+            })
+            .ThenBy(p => p.Name == "Default" ? 0 : 1)
+            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(p => new ProfileTaggedEntry(p.Name, p.Tag))
+            .ToList();
         var profiles = profileTags.Keys
             .OrderBy(p => p == "Default" ? 0 : 1)
             .ThenBy(p => p, StringComparer.OrdinalIgnoreCase)
@@ -542,20 +553,21 @@ public sealed class WorkerCore : IDisposable
             ? new Dictionary<string, ProfileMeta>(cfg.ProfileMeta, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, ProfileMeta>(StringComparer.OrdinalIgnoreCase);
 
+        var currentTag = AppConfig.IsHighRate ? ProfileServerTag.HR : ProfileServerTag.MR;
         return new ProfileListUpdate(
             profiles, _currentProfileName, linked, hotkeys, cfg.AutoSwitchProfileByChar, meta,
             profileTags, cfg.ProfilesHrCollapsed, cfg.ProfilesMrCollapsed, cfg.ProfilesUnsortedCollapsed,
-            cfg.LastCreatedProfileTag);
+            cfg.LastCreatedProfileTag, taggedProfiles, currentTag);
     }
 
-    public async Task HandleSwitchProfile(string profileName, bool preserveActiveState = false)
+    public async Task HandleSwitchProfile(string profileName, bool preserveActiveState = false, ProfileServerTag? targetTag = null)
     {
         bool wasOn = _isOn;
         if (_isOn) await HandleTurnOff();
         try
         {
             string requestedSafe = ProfileSingleton.SanitizeProfileName(profileName);
-            var tag = ProfileSingleton.GetProfileTag(requestedSafe);
+            var tag = targetTag ?? ProfileSingleton.GetProfileTag(requestedSafe);
             if (tag == ProfileServerTag.Unsorted)
             {
                 await BroadcastAsync(BuildProfileListUpdate());
@@ -574,8 +586,8 @@ public sealed class WorkerCore : IDisposable
 
             AppConfig.ServerMode = tag == ProfileServerTag.HR ? 1 : 0;
 
-            ProfileSingleton.Create(requestedSafe);
-            ProfileSingleton.Load(requestedSafe);
+            ProfileSingleton.Create(requestedSafe, tag);
+            ProfileSingleton.Load(requestedSafe, tag);
             string safeName = ProfileSingleton.GetCurrent().Name;
             HookSkillSpammerEvents();
             _autoOff.LoadFromProfile();
@@ -703,7 +715,7 @@ public sealed class WorkerCore : IDisposable
                 cfg.LastCreatedProfileTag = tag;
                 ConfigGlobal.SaveConfig();
             }
-            await HandleSwitchProfile(profileName);
+            await HandleSwitchProfile(profileName, targetTag: tag != ProfileServerTag.Unsorted ? tag : null);
         }
         catch (Exception ex)
         {
@@ -711,11 +723,11 @@ public sealed class WorkerCore : IDisposable
         }
     }
 
-    public async Task HandleCopyProfile(string sourceProfile, string newProfileName, ProfileServerTag tag = ProfileServerTag.Unsorted)
+    public async Task HandleCopyProfile(string sourceProfile, string newProfileName, ProfileServerTag tag = ProfileServerTag.Unsorted, ProfileServerTag? sourceTag = null)
     {
         try
         {
-            ProfileSingleton.Copy(sourceProfile, newProfileName, tag);
+            ProfileSingleton.Copy(sourceProfile, newProfileName, tag, sourceTag);
             await BroadcastAsync(BuildProfileListUpdate());
         }
         catch (Exception ex)
@@ -724,13 +736,14 @@ public sealed class WorkerCore : IDisposable
         }
     }
 
-    public async Task HandleRenameProfile(string oldProfileName, string newProfileName)
+    public async Task HandleRenameProfile(string oldProfileName, string newProfileName, ProfileServerTag? targetTag = null)
     {
         try
         {
             string safeOld = ProfileSingleton.SanitizeProfileName(oldProfileName);
             string safeNew = ProfileSingleton.SanitizeProfileName(newProfileName);
-            ProfileSingleton.Rename(oldProfileName, newProfileName);
+            var resolvedTag = targetTag ?? ProfileSingleton.GetProfileTag(safeOld);
+            ProfileSingleton.Rename(oldProfileName, newProfileName, resolvedTag);
 
             var cfg = ConfigGlobal.GetConfig();
             bool cfgChanged = false;
@@ -773,7 +786,7 @@ public sealed class WorkerCore : IDisposable
 
             if (string.Equals(_currentProfileName, safeOld, StringComparison.OrdinalIgnoreCase))
             {
-                await HandleSwitchProfile(safeNew);
+                await HandleSwitchProfile(safeNew, targetTag: resolvedTag);
             }
             else
             {
@@ -786,11 +799,11 @@ public sealed class WorkerCore : IDisposable
         }
     }
 
-    public async Task HandleDeleteProfile(string profileName)
+    public async Task HandleDeleteProfile(string profileName, ProfileServerTag? targetTag = null)
     {
         try
         {
-            ProfileSingleton.Delete(profileName);
+            ProfileSingleton.Delete(profileName, targetTag);
 
             var cfg = ConfigGlobal.GetConfig();
             bool cfgChanged = false;
@@ -1001,11 +1014,11 @@ public sealed class WorkerCore : IDisposable
         }
     }
 
-    public async Task HandleExportProfile(string profileName, string destinationPath)
+    public async Task HandleExportProfile(string profileName, string destinationPath, ProfileServerTag? targetTag = null)
     {
         try
         {
-            ProfileSingleton.Export(profileName, destinationPath);
+            ProfileSingleton.Export(profileName, destinationPath, targetTag);
             DebugLogger.Info($"[WorkerCore] Exported profile '{profileName}' to {destinationPath}");
             await BroadcastAsync(new NotificationUpdate($"Exported profile '{profileName}'.", "Info"));
         }
@@ -1420,6 +1433,9 @@ public sealed class WorkerCore : IDisposable
         spammer.MouseFlick = cmd.MouseFlick;
         spammer.NoShift = cmd.NoShift;
         spammer.ToggleMode = cmd.ToggleMode;
+        SkillSpammer.ActiveTestSpamMode = Math.Clamp(cmd.SpamMode, 1, 4);
+        SkillSpammer.ActiveTestClickDelay = Math.Clamp(cmd.ClickDelay, 0, 50);
+        SkillSpammer.ActiveTestClickDelayStyle = Math.Clamp(cmd.ClickDelayStyle, 1, 2);
         
         bool unbindChanged = false;
         if (Enum.TryParse<Keys>(cmd.ToggleModeKey, out var toggleKey))
@@ -2164,7 +2180,10 @@ public sealed class WorkerCore : IDisposable
             spammer.MouseFlick,
             spammer.NoShift,
             spammer.ToggleMode,
-            spammer.ToggleModeKey.ToString());
+            spammer.ToggleModeKey.ToString(),
+            SkillSpammer.ActiveTestSpamMode,
+            SkillSpammer.ActiveTestClickDelay,
+            SkillSpammer.ActiveTestClickDelayStyle);
     }
 
 

@@ -63,13 +63,101 @@ public static class ClientInput
     /// Fast-path left click for high-frequency spam loops. Uses PostMessage (non-blocking) with
     /// lParam = 0 and a 1ms hold, matching legacy v1.0.10 ATK x DEF behavior.
     /// </summary>
-    public static void SendLeftClickFast(IntPtr hWnd)
+    public static void SendLeftClickFast(IntPtr hWnd, int holdMs = 1)
     {
         if (hWnd == IntPtr.Zero) return;
         Win32Interop.PostMessage(hWnd, Constants.WM_LBUTTONDOWN, IntPtr.Zero, IntPtr.Zero);
-        Thread.Sleep(1);
+        if (holdMs > 0) Thread.Sleep(holdMs);
         Win32Interop.PostMessage(hWnd, Constants.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero);
     }
+
+    /// <summary>
+    /// Mode #2 (Mouse Boost): Classic 4RTools Speed Boost / legacy OSRO Tools hardware click via mouse_event.
+    /// </summary>
+    public static void SendLeftClickMouseBoost(bool mouseFlick, int holdMs = 1)
+    {
+        int d = Constants.MOUSE_DIAGONAL_MOVIMENTATION_PIXELS_AHK;
+        if (mouseFlick)
+            Win32Interop.SendRelativeMouseMove(-d, -d);
+
+        Win32Interop.GetCursorPos(out Win32Interop.POINT pt);
+        Win32Interop.mouse_event(Constants.MOUSEEVENTF_LEFTDOWN, (uint)pt.X, (uint)pt.Y, 0, 0);
+        if (holdMs > 0) Thread.Sleep(holdMs);
+        Win32Interop.mouse_event(Constants.MOUSEEVENTF_LEFTUP, (uint)pt.X, (uint)pt.Y, 0, 0);
+
+        if (mouseFlick)
+            Win32Interop.SendRelativeMouseMove(d, d);
+    }
+
+    /// <summary>
+    /// Mode #3 (Fast Post): PostMessage click with real client coords and virtual flick.
+    /// </summary>
+    public static void SendLeftClickFastPost(IntPtr hWnd, bool mouseFlick, int holdMs = 0)
+    {
+        if (hWnd == IntPtr.Zero) return;
+
+        IntPtr clickLParam = GetCursorClientLParam(hWnd, out int cx, out int cy);
+        if (mouseFlick)
+        {
+            int d = Constants.MOUSE_DIAGONAL_MOVIMENTATION_PIXELS_AHK;
+            IntPtr flickLParam = PackCoords(cx - d, cy - d);
+            Win32Interop.PostMessage(hWnd, Constants.WM_MOUSEMOVE, IntPtr.Zero, flickLParam);
+            Win32Interop.PostMessage(hWnd, Constants.WM_MOUSEMOVE, IntPtr.Zero, clickLParam);
+        }
+
+        Win32Interop.PostMessage(hWnd, Constants.WM_LBUTTONDOWN, (IntPtr)1, clickLParam);
+        if (holdMs > 0) Thread.Sleep(holdMs);
+        Win32Interop.PostMessage(hWnd, Constants.WM_LBUTTONUP, IntPtr.Zero, clickLParam);
+    }
+
+    /// <summary>
+    /// Mode #4 (Sync Direct): Synchronous WndProc click dispatch via SendMessageTimeout (15ms abort-if-hung guard).
+    /// </summary>
+    public static void SendLeftClickSync(IntPtr hWnd, bool mouseFlick, int holdMs = 0)
+    {
+        if (hWnd == IntPtr.Zero) return;
+
+        IntPtr clickLParam = GetCursorClientLParam(hWnd, out int cx, out int cy);
+        if (mouseFlick)
+        {
+            int d = Constants.MOUSE_DIAGONAL_MOVIMENTATION_PIXELS_AHK;
+            IntPtr flickLParam = PackCoords(cx - d, cy - d);
+            Win32Interop.SendMessageTimeout(hWnd, Constants.WM_MOUSEMOVE, IntPtr.Zero, flickLParam, Win32Interop.SMTO_ABORTIFHUNG, 15, out _);
+            Win32Interop.SendMessageTimeout(hWnd, Constants.WM_MOUSEMOVE, IntPtr.Zero, clickLParam, Win32Interop.SMTO_ABORTIFHUNG, 15, out _);
+        }
+
+        Win32Interop.SendMessageTimeout(hWnd, Constants.WM_LBUTTONDOWN, (IntPtr)1, clickLParam, Win32Interop.SMTO_ABORTIFHUNG, 15, out _);
+        if (holdMs > 0) Thread.Sleep(holdMs);
+        Win32Interop.SendMessageTimeout(hWnd, Constants.WM_LBUTTONUP, IntPtr.Zero, clickLParam, Win32Interop.SMTO_ABORTIFHUNG, 15, out _);
+    }
+
+    public static void SendKeyFastWithScan(IntPtr hWnd, Keys key, bool sync = false)
+    {
+        if (hWnd == IntPtr.Zero || key == Keys.None) return;
+        int keyLParam = Win32Interop.CreateLParam(key, true);
+        if (sync)
+            Win32Interop.SendMessageTimeout(hWnd, Constants.WM_KEYDOWN_MSG_ID, (IntPtr)key, (IntPtr)keyLParam, Win32Interop.SMTO_ABORTIFHUNG, 15, out _);
+        else
+            Win32Interop.PostMessage(hWnd, Constants.WM_KEYDOWN_MSG_ID, key, keyLParam);
+    }
+
+    private static IntPtr GetCursorClientLParam(IntPtr hWnd, out int cx, out int cy)
+    {
+        cx = 0;
+        cy = 0;
+        if (Win32Interop.GetCursorPos(out Win32Interop.POINT pt))
+        {
+            var clientPt = new Point(pt.X, pt.Y);
+            Win32Interop.ScreenToClient(hWnd, ref clientPt);
+            cx = clientPt.X;
+            cy = clientPt.Y;
+            return PackCoords(cx, cy);
+        }
+        return IntPtr.Zero;
+    }
+
+    private static IntPtr PackCoords(int x, int y)
+        => (IntPtr)(((y & 0xFFFF) << 16) | (x & 0xFFFF));
 
     /// <summary>
     /// Fast-path right click for TransferHelper. Uses PostMessage (non-blocking) with real cursor

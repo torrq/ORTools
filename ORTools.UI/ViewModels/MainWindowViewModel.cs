@@ -377,9 +377,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
 
     // Triggered when user picks a different profile in the ComboBox
     private bool _suppressProfileCommand;
+    [ObservableProperty] private ProfileDropdownItem? _selectedProfileItem;
+
+    partial void OnSelectedProfileItemChanged(ProfileDropdownItem? value)
+    {
+        if (!_suppressProfileCommand && value != null)
+            _worker.Send(new SwitchProfileCommand(value.Name, TargetTag: value.Tag));
+    }
+
     partial void OnCurrentProfileChanged(string value)
     {
-        if (!_suppressProfileCommand)
+        if (!_suppressProfileCommand && !string.IsNullOrEmpty(value))
             _worker.Send(new SwitchProfileCommand(value));
     }
 
@@ -730,29 +738,37 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
         });
 
     private string _authoritativeProfile = "Default";
+    private ProfileServerTag _authoritativeProfileTag = ProfileServerTag.HR;
 
     private void OnProfileList(ProfileListUpdate u) =>
         Post(() =>
         {
             _suppressProfileCommand = true;
             _authoritativeProfile = u.CurrentProfile;
+            _authoritativeProfileTag = u.CurrentProfileTag;
             ProfileList    = u.Profiles;
-            _allProfileDropdownItems = u.Profiles.Select(name =>
-            {
-                var tag = ProfileServerTag.Unsorted;
-                if (u.ProfileTags != null && u.ProfileTags.TryGetValue(name, out var t))
-                    tag = t;
-                return new ProfileDropdownItem(name, tag);
-            })
-            .OrderBy(item => item.Tag switch
-            {
-                ProfileServerTag.HR => 0,
-                ProfileServerTag.MR => 1,
-                _ => 2
-            })
-            .ThenBy(item => item.Name == "Default" ? 0 : 1)
-            .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+
+            var entries = u.TaggedProfiles != null && u.TaggedProfiles.Count > 0
+                ? u.TaggedProfiles
+                : u.Profiles.Select(name =>
+                {
+                    var tag = ProfileServerTag.Unsorted;
+                    if (u.ProfileTags != null && u.ProfileTags.TryGetValue(name, out var t))
+                        tag = t;
+                    return new ProfileTaggedEntry(name, tag);
+                }).ToList();
+
+            _allProfileDropdownItems = entries
+                .Select(e => new ProfileDropdownItem(e.Name, e.Tag))
+                .OrderBy(item => item.Tag switch
+                {
+                    ProfileServerTag.HR => 0,
+                    ProfileServerTag.MR => 1,
+                    _ => 2
+                })
+                .ThenBy(item => item.Name == "Default" ? 0 : 1)
+                .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
             UpdateFilteredProfileDropdown();
             CurrentProfile = u.CurrentProfile;
             _suppressProfileCommand = false;
@@ -773,10 +789,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDialogService
                 ProfileDropdownItems = _allProfileDropdownItems;
             }
 
-            if (!string.IsNullOrEmpty(_authoritativeProfile) &&
-                ProfileDropdownItems.Any(i => string.Equals(i.Name, _authoritativeProfile, StringComparison.OrdinalIgnoreCase)))
+            var match = ProfileDropdownItems.FirstOrDefault(i =>
+                            string.Equals(i.Name, _authoritativeProfile, StringComparison.OrdinalIgnoreCase) && i.Tag == _authoritativeProfileTag)
+                     ?? ProfileDropdownItems.FirstOrDefault(i =>
+                            string.Equals(i.Name, _authoritativeProfile, StringComparison.OrdinalIgnoreCase));
+
+            if (match != null)
             {
-                CurrentProfile = _authoritativeProfile;
+                SelectedProfileItem = match;
+                CurrentProfile = match.Name;
+                OnPropertyChanged(nameof(SelectedProfileItem));
                 OnPropertyChanged(nameof(CurrentProfile));
             }
         }

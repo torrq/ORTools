@@ -17,19 +17,19 @@ public sealed record DisconnectClientCommand : IIpcMessage
 public record UpdateToggleKeyCommand(string Key) : IIpcMessage
 ;
 
-public sealed record SwitchProfileCommand(string ProfileName, bool PreserveActiveState = false) : IIpcMessage
+public sealed record SwitchProfileCommand(string ProfileName, bool PreserveActiveState = false, ProfileServerTag? TargetTag = null) : IIpcMessage
 ;
 
 public sealed record CreateProfileCommand(string ProfileName, ProfileServerTag Tag = ProfileServerTag.Unsorted) : IIpcMessage
 ;
 
-public sealed record CopyProfileCommand(string SourceProfile, string NewProfileName, ProfileServerTag Tag = ProfileServerTag.Unsorted) : IIpcMessage
+public sealed record CopyProfileCommand(string SourceProfile, string NewProfileName, ProfileServerTag Tag = ProfileServerTag.Unsorted, ProfileServerTag? SourceTag = null) : IIpcMessage
 ;
 
-public sealed record RenameProfileCommand(string OldProfileName, string NewProfileName) : IIpcMessage
+public sealed record RenameProfileCommand(string OldProfileName, string NewProfileName, ProfileServerTag? TargetTag = null) : IIpcMessage
 ;
 
-public sealed record DeleteProfileCommand(string ProfileName) : IIpcMessage
+public sealed record DeleteProfileCommand(string ProfileName, ProfileServerTag? TargetTag = null) : IIpcMessage
 ;
 
 public sealed record LinkCharacterToProfileCommand(string CharacterName, string ProfileName) : IIpcMessage
@@ -68,7 +68,7 @@ public sealed record ResetSessionStatsCommand : IIpcMessage
 public sealed record ImportProfilesCommand(List<string> FilePaths) : IIpcMessage
 ;
 
-public sealed record ExportProfileCommand(string ProfileName, string DestinationPath) : IIpcMessage
+public sealed record ExportProfileCommand(string ProfileName, string DestinationPath, ProfileServerTag? TargetTag = null) : IIpcMessage
 ;
 
 public sealed record RequestProcessListCommand : IIpcMessage
@@ -173,7 +173,10 @@ public sealed record UpdateSkillSpammerSettingsCommand(
     bool MouseFlick,
     bool NoShift,
     bool ToggleMode,
-    string ToggleModeKey) : IIpcMessage
+    string ToggleModeKey,
+    int SpamMode = 1,
+    int ClickDelay = 1,
+    int ClickDelayStyle = 1) : IIpcMessage
 ;
 
 

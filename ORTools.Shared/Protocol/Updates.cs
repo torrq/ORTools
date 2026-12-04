@@ -63,6 +63,8 @@ public sealed record ProcessEntry(string Id, string DisplayName, int ServerMode 
 public sealed record ProcessListUpdate(List<ProcessEntry> Processes) : IIpcMessage
 ;
 
+public sealed record ProfileTaggedEntry(string Name, ProfileServerTag Tag);
+
 public sealed record ProfileListUpdate(
     List<string> Profiles,
     string CurrentProfile,
@@ -74,7 +76,9 @@ public sealed record ProfileListUpdate(
     bool HrCollapsed = false,
     bool MrCollapsed = false,
     bool UnsortedCollapsed = false,
-    ProfileServerTag LastCreatedProfileTag = ProfileServerTag.HR) : IIpcMessage
+    ProfileServerTag LastCreatedProfileTag = ProfileServerTag.HR,
+    List<ProfileTaggedEntry>? TaggedProfiles = null,
+    ProfileServerTag CurrentProfileTag = ProfileServerTag.HR) : IIpcMessage
 ;
 
 public sealed record UnsortedProfilePromptUpdate(string ProfileName) : IIpcMessage
@@ -163,7 +167,10 @@ public sealed record SkillSpammerConfigUpdate(
     bool MouseFlick,
     bool NoShift,
     bool ToggleMode,
-    string ToggleModeKey) : IIpcMessage
+    string ToggleModeKey,
+    int SpamMode = 1,
+    int ClickDelay = 1,
+    int ClickDelayStyle = 1) : IIpcMessage
 ;
 
 public sealed record GlobalConfigUpdate(

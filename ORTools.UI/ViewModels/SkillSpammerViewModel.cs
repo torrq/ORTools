@@ -56,6 +56,51 @@ public partial class SkillSpammerViewModel : ObservableObject
     [ObservableProperty]
     private string _toggleModeKey = "None";
 
+    [ObservableProperty]
+    private int _spamMode = 1;
+
+    [ObservableProperty]
+    private int _clickDelay = 1;
+
+    [ObservableProperty]
+    private int _clickDelayStyle = 1;
+
+    public bool IsClickStyleHold
+    {
+        get => ClickDelayStyle == 1;
+        set { if (value && ClickDelayStyle != 1) ClickDelayStyle = 1; }
+    }
+
+    public bool IsClickStylePreClick
+    {
+        get => ClickDelayStyle == 2;
+        set { if (value && ClickDelayStyle != 2) ClickDelayStyle = 2; }
+    }
+
+    public bool IsSpamMode1
+    {
+        get => SpamMode == 1;
+        set { if (value && SpamMode != 1) SpamMode = 1; }
+    }
+
+    public bool IsSpamMode2
+    {
+        get => SpamMode == 2;
+        set { if (value && SpamMode != 2) SpamMode = 2; }
+    }
+
+    public bool IsSpamMode3
+    {
+        get => SpamMode == 3;
+        set { if (value && SpamMode != 3) SpamMode = 3; }
+    }
+
+    public bool IsSpamMode4
+    {
+        get => SpamMode == 4;
+        set { if (value && SpamMode != 4) SpamMode = 4; }
+    }
+
     private int _serverMode = ThemeService.ServerMode;
 
     [ObservableProperty]
@@ -125,6 +170,9 @@ public partial class SkillSpammerViewModel : ObservableObject
             NoShift = config.NoShift;
             ToggleMode = config.ToggleMode;
             ToggleModeKey = config.ToggleModeKey;
+            SpamMode = config.SpamMode is >= 1 and <= 4 ? config.SpamMode : 1;
+            ClickDelay = Math.Clamp(config.ClickDelay, 0, 50);
+            ClickDelayStyle = config.ClickDelayStyle is 1 or 2 ? config.ClickDelayStyle : 1;
 
             // Apply configuration
             var allKeys = AllKeys.ToList();
@@ -154,7 +202,7 @@ public partial class SkillSpammerViewModel : ObservableObject
     {
         if (_suppressCommands) return;
         _ = _worker.SendAsync(new UpdateSkillSpammerSettingsCommand(
-            SpammerDelay, MouseFlick, NoShift, ToggleMode, ToggleModeKey));
+            SpammerDelay, MouseFlick, NoShift, ToggleMode, ToggleModeKey, SpamMode, ClickDelay, ClickDelayStyle));
     }
 
     partial void OnSpammerDelayChanged(int value) => SendSettingsUpdate();
@@ -162,6 +210,21 @@ public partial class SkillSpammerViewModel : ObservableObject
     partial void OnNoShiftChanged(bool value) => SendSettingsUpdate();
     partial void OnToggleModeChanged(bool value) => SendSettingsUpdate();
     partial void OnToggleModeKeyChanged(string value) => SendSettingsUpdate();
+    partial void OnClickDelayChanged(int value) => SendSettingsUpdate();
+    partial void OnClickDelayStyleChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsClickStyleHold));
+        OnPropertyChanged(nameof(IsClickStylePreClick));
+        SendSettingsUpdate();
+    }
+    partial void OnSpamModeChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsSpamMode1));
+        OnPropertyChanged(nameof(IsSpamMode2));
+        OnPropertyChanged(nameof(IsSpamMode3));
+        OnPropertyChanged(nameof(IsSpamMode4));
+        SendSettingsUpdate();
+    }
 
     [RelayCommand]
     private void ListenForToggleKey()

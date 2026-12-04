@@ -29,19 +29,19 @@ public sealed class CommandDispatcher
                 await _core.HandleUpdateToggleKey(utk.Key); break;
 
             case SwitchProfileCommand sp:
-                await _core.HandleSwitchProfile(sp.ProfileName, sp.PreserveActiveState); break;
+                await _core.HandleSwitchProfile(sp.ProfileName, sp.PreserveActiveState, sp.TargetTag); break;
 
             case CreateProfileCommand crp:
                 await _core.HandleCreateProfile(crp.ProfileName, crp.Tag); break;
 
             case CopyProfileCommand cop:
-                await _core.HandleCopyProfile(cop.SourceProfile, cop.NewProfileName, cop.Tag); break;
+                await _core.HandleCopyProfile(cop.SourceProfile, cop.NewProfileName, cop.Tag, cop.SourceTag); break;
 
             case RenameProfileCommand rep:
-                await _core.HandleRenameProfile(rep.OldProfileName, rep.NewProfileName); break;
+                await _core.HandleRenameProfile(rep.OldProfileName, rep.NewProfileName, rep.TargetTag); break;
 
             case DeleteProfileCommand dep:
-                await _core.HandleDeleteProfile(dep.ProfileName); break;
+                await _core.HandleDeleteProfile(dep.ProfileName, dep.TargetTag); break;
 
             case LinkCharacterToProfileCommand lc:
                 await _core.HandleLinkCharacterToProfile(lc.CharacterName, lc.ProfileName); break;
@@ -80,7 +80,7 @@ public sealed class CommandDispatcher
                 await _core.HandleImportProfiles(ip.FilePaths); break;
 
             case ExportProfileCommand ep:
-                await _core.HandleExportProfile(ep.ProfileName, ep.DestinationPath); break;
+                await _core.HandleExportProfile(ep.ProfileName, ep.DestinationPath, ep.TargetTag); break;
 
             case RequestProcessListCommand cmd:
                 await _core.HandleRequestProcessList();

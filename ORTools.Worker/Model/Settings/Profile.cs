@@ -71,6 +71,36 @@ public class Profile
         return action.GetConfiguration();
     }
 
+    public static List<(string Name, ProfileServerTag Tag)> ListAllTagged()
+    {
+        var result = new List<(string Name, ProfileServerTag Tag)>();
+        void ScanDir(string dir, ProfileServerTag tag)
+        {
+            if (!Directory.Exists(dir)) return;
+            var seenInDir = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string file in Directory.GetFiles(dir, "*.json"))
+            {
+                string fileName = Path.GetFileNameWithoutExtension(file);
+                if (!string.IsNullOrWhiteSpace(fileName) && seenInDir.Add(fileName))
+                {
+                    result.Add((fileName, tag));
+                }
+            }
+        }
+
+        try
+        {
+            ScanDir(AppConfig.ProfileHrFolder, ProfileServerTag.HR);
+            ScanDir(AppConfig.ProfileMrFolder, ProfileServerTag.MR);
+            ScanDir(AppConfig.ProfileFolder, ProfileServerTag.Unsorted);
+        }
+        catch (Exception ex)
+        {
+            DebugLogger.Warning($"Profile.ListAllTagged: {ex.Message}");
+        }
+        return result;
+    }
+
     public static Dictionary<string, ProfileServerTag> ListAllWithTags()
     {
         var result = new Dictionary<string, ProfileServerTag>(StringComparer.OrdinalIgnoreCase);
@@ -236,13 +266,15 @@ public static class ProfileSingleton
         return firstPath;
     }
 
-    public static void TagProfile(string profileName, ProfileServerTag targetTag)
+    public static void TagProfile(string profileName, ProfileServerTag targetTag, ProfileServerTag? sourceTag = null)
     {
         lock (_lock)
         {
             EnsureProfileFoldersExist();
             string safeName = SanitizeProfileName(profileName);
-            string currentPath = GetProfileFilePath(safeName);
+            string currentPath = sourceTag.HasValue
+                ? GetProfileFilePath(safeName, sourceTag.Value)
+                : GetProfileFilePath(safeName);
             string targetPath = GetProfileFilePath(safeName, targetTag);
 
             if (!File.Exists(currentPath))
@@ -292,15 +324,20 @@ public static class ProfileSingleton
         }
     }
 
-    public static void Load(string profileName)
+    public static void Load(string profileName, ProfileServerTag? tag = null)
     {
         lock (_lock)
         {
             try
             {
             string safeName = SanitizeProfileName(profileName);
-            string filePath = GetProfileFilePath(safeName);
-            if (!File.Exists(filePath)) { Create(safeName); return; }
+            string filePath = tag.HasValue ? GetProfileFilePath(safeName, tag.Value) : GetProfileFilePath(safeName);
+            if (!File.Exists(filePath))
+            {
+                if (tag.HasValue) Create(safeName, tag.Value);
+                else Create(safeName);
+                return;
+            }
 
             // CRITICAL (Gotcha #8): Ensure we don't bleed state from the previously loaded profile.
             // Build into a local variable first so worker threads never see a half-loaded profile.
@@ -449,27 +486,31 @@ public static class ProfileSingleton
         }
     }
 
-    public static void Delete(string profileName)
+    public static void Delete(string profileName, ProfileServerTag? tag = null)
     {
         lock (_lock)
         {
             try 
             { 
                 string safeName = SanitizeProfileName(profileName);
-                if (safeName != "Default") File.Delete(GetProfileFilePath(safeName)); 
+                if (safeName != "Default")
+                {
+                    string path = tag.HasValue ? GetProfileFilePath(safeName, tag.Value) : GetProfileFilePath(safeName);
+                    if (File.Exists(path)) File.Delete(path);
+                }
             }
             catch (Exception ex) { DebugLogger.Error(ex, $"Failed to delete '{profileName}'"); }
         }
     }
 
-    public static void Rename(string oldName, string newName)
+    public static void Rename(string oldName, string newName, ProfileServerTag? tagOverride = null)
     {
         lock (_lock)
         {
             string safeOld = SanitizeProfileName(oldName);
             string safeNew = SanitizeProfileName(newName);
-            string oldPath = GetProfileFilePath(safeOld);
-            var tag = GetProfileTag(safeOld);
+            var tag = tagOverride ?? GetProfileTag(safeOld);
+            string oldPath = tagOverride.HasValue ? GetProfileFilePath(safeOld, tag) : GetProfileFilePath(safeOld);
             string newPath = GetProfileFilePath(safeNew, tag);
 
             if (safeOld == "Default") throw new Exception("Cannot rename the Default profile.");
@@ -480,14 +521,14 @@ public static class ProfileSingleton
         }
     }
 
-    public static void Copy(string sourceProfile, string newProfileName, ProfileServerTag targetTag = ProfileServerTag.Unsorted)
+    public static void Copy(string sourceProfile, string newProfileName, ProfileServerTag targetTag = ProfileServerTag.Unsorted, ProfileServerTag? sourceTag = null)
     {
         lock (_lock)
         {
             string safeSource = SanitizeProfileName(sourceProfile);
             string safeTarget = SanitizeProfileName(newProfileName);
-            string sourcePath = GetProfileFilePath(safeSource);
-            var tag = targetTag != ProfileServerTag.Unsorted ? targetTag : GetProfileTag(safeSource);
+            string sourcePath = sourceTag.HasValue ? GetProfileFilePath(safeSource, sourceTag.Value) : GetProfileFilePath(safeSource);
+            var tag = targetTag != ProfileServerTag.Unsorted ? targetTag : (sourceTag ?? GetProfileTag(safeSource));
             string targetPath = GetProfileFilePath(safeTarget, tag);
 
             if (!File.Exists(sourcePath)) throw new Exception("Source profile does not exist.");
@@ -534,7 +575,7 @@ public static class ProfileSingleton
         }
     }
 
-    public static void Export(string profileName, string destinationPath)
+    public static void Export(string profileName, string destinationPath, ProfileServerTag? tag = null)
     {
         if (string.IsNullOrWhiteSpace(destinationPath))
             throw new Exception("Invalid destination path.");
@@ -542,7 +583,7 @@ public static class ProfileSingleton
         lock (_lock)
         {
             string safeName = SanitizeProfileName(profileName);
-            string sourcePath = GetProfileFilePath(safeName);
+            string sourcePath = tag.HasValue ? GetProfileFilePath(safeName, tag.Value) : GetProfileFilePath(safeName);
             if (!File.Exists(sourcePath))
                 throw new Exception($"Profile '{safeName}' does not exist.");
 

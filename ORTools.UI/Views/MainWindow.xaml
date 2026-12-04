@@ -468,8 +468,7 @@
 
                     <TextBlock Text="{DynamicResource S.Main.Profile}" FontSize="10" Foreground="{DynamicResource AppSubtleBrush}" Margin="0,0,0,2"/>
                     <ComboBox x:Name="ProfileComboBox" ItemsSource="{Binding ProfileDropdownItems}"
-                              SelectedValuePath="Name"
-                              SelectedValue="{Binding CurrentProfile}"
+                              SelectedItem="{Binding SelectedProfileItem}"
                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                               Style="{StaticResource ThemedComboBoxStyle}"
                               Width="148" Height="24" FontSize="12" Margin="0,0,0,8">

@@ -174,7 +174,9 @@ public partial class ProfilesViewModel : ObservableObject
             _suppressUpdates = true;
             try
             {
-                string? previouslySelected = SelectedProfile?.Name;
+                var previouslySelected = SelectedProfile != null
+                    ? (SelectedProfile.Name, SelectedProfile.ServerTag)
+                    : ((string Name, ProfileServerTag Tag)?)null;
                 CurrentProfile = u.CurrentProfile;
                 AutoSwitchProfileByChar = u.AutoSwitchProfileByChar;
                 IsHrExpanded = !u.HrCollapsed;
@@ -182,16 +184,29 @@ public partial class ProfilesViewModel : ObservableObject
                 IsUnsortedExpanded = !u.UnsortedCollapsed;
                 _lastCreatedProfileTag = u.LastCreatedProfileTag == ProfileServerTag.MR ? ProfileServerTag.MR : ProfileServerTag.HR;
 
-                var incomingNames = new HashSet<string>(u.Profiles, StringComparer.OrdinalIgnoreCase);
+                var entries = u.TaggedProfiles != null && u.TaggedProfiles.Count > 0
+                    ? u.TaggedProfiles
+                    : u.Profiles.Select(name =>
+                    {
+                        var tag = ProfileServerTag.Unsorted;
+                        if (u.ProfileTags != null && u.ProfileTags.TryGetValue(name, out var foundTag))
+                            tag = foundTag;
+                        return new ProfileTaggedEntry(name, tag);
+                    }).ToList();
+
+                var incomingKeys = new HashSet<(string Name, ProfileServerTag Tag)>(
+                    entries.Select(e => (e.Name.ToLowerInvariant(), e.Tag)));
                 for (int i = ProfileList.Count - 1; i >= 0; i--)
                 {
-                    if (!incomingNames.Contains(ProfileList[i].Name))
+                    if (!incomingKeys.Contains((ProfileList[i].Name.ToLowerInvariant(), ProfileList[i].ServerTag)))
                         ProfileList.RemoveAt(i);
                 }
 
-                for (int targetIndex = 0; targetIndex < u.Profiles.Count; targetIndex++)
+                for (int targetIndex = 0; targetIndex < entries.Count; targetIndex++)
                 {
-                    string p = u.Profiles[targetIndex];
+                    var entry = entries[targetIndex];
+                    string p = entry.Name;
+                    ProfileServerTag serverTag = entry.Tag;
                     string hk = "None";
                     if (u.ProfileHotkeys != null)
                     {
@@ -218,16 +233,15 @@ public partial class ProfilesViewModel : ObservableObject
                         }
                     }
 
-                    ProfileServerTag serverTag = ProfileServerTag.Unsorted;
-                    if (u.ProfileTags != null && u.ProfileTags.TryGetValue(p, out var foundTag))
-                        serverTag = foundTag;
+                    bool isCurrent = string.Equals(p, u.CurrentProfile, StringComparison.OrdinalIgnoreCase)
+                                  && (serverTag == u.CurrentProfileTag || serverTag == ProfileServerTag.Unsorted);
 
                     bool keepLocalDirtyNote = _isNoteDirty && string.Equals(p, _dirtyProfileName, StringComparison.OrdinalIgnoreCase);
 
                     int existingIndex = -1;
                     for (int j = 0; j < ProfileList.Count; j++)
                     {
-                        if (string.Equals(ProfileList[j].Name, p, StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals(ProfileList[j].Name, p, StringComparison.OrdinalIgnoreCase) && ProfileList[j].ServerTag == serverTag)
                         {
                             existingIndex = j;
                             break;
@@ -240,7 +254,7 @@ public partial class ProfilesViewModel : ObservableObject
                         if (existingIndex != targetIndex)
                             ProfileList.Move(existingIndex, targetIndex);
 
-                        item.IsCurrent = string.Equals(p, u.CurrentProfile, StringComparison.OrdinalIgnoreCase);
+                        item.IsCurrent = isCurrent;
                         item.Hotkey = hk;
                         item.Color = color;
                         item.ServerTag = serverTag;
@@ -252,7 +266,7 @@ public partial class ProfilesViewModel : ObservableObject
                     {
                         ProfileList.Insert(targetIndex, new ProfileItemViewModel(
                             p,
-                            string.Equals(p, u.CurrentProfile, StringComparison.OrdinalIgnoreCase),
+                            isCurrent,
                             hk,
                             chars,
                             keepLocalDirtyNote ? _dirtyNoteText : note,
@@ -268,7 +282,9 @@ public partial class ProfilesViewModel : ObservableObject
 
                 if (SelectedProfile == null || !ProfileList.Contains(SelectedProfile))
                 {
-                    SelectedProfile = ProfileList.FirstOrDefault(x => string.Equals(x.Name, previouslySelected, StringComparison.OrdinalIgnoreCase))
+                    SelectedProfile = (previouslySelected.HasValue
+                                        ? ProfileList.FirstOrDefault(x => string.Equals(x.Name, previouslySelected.Value.Name, StringComparison.OrdinalIgnoreCase) && x.ServerTag == previouslySelected.Value.Tag)
+                                        : null)
                                    ?? ProfileList.FirstOrDefault(x => x.IsCurrent)
                                    ?? ProfileList.FirstOrDefault();
                 }
@@ -490,7 +506,7 @@ public partial class ProfilesViewModel : ObservableObject
         };
         if (dlg.ShowDialog() == true)
         {
-            _worker.Send(new ExportProfileCommand(SelectedProfile.Name, dlg.FileName));
+            _worker.Send(new ExportProfileCommand(SelectedProfile.Name, dlg.FileName, SelectedProfile.ServerTag));
         }
     }
 
@@ -536,7 +552,7 @@ public partial class ProfilesViewModel : ObservableObject
 
         if (result != null && !string.IsNullOrWhiteSpace(result))
         {
-            _worker.Send(new CopyProfileCommand(SelectedProfile.Name, result.Trim(), vm.SelectedServerTag));
+            _worker.Send(new CopyProfileCommand(SelectedProfile.Name, result.Trim(), vm.SelectedServerTag, SelectedProfile.ServerTag));
         }
     }
 
@@ -566,7 +582,7 @@ public partial class ProfilesViewModel : ObservableObject
 
         if (result != null && !string.IsNullOrWhiteSpace(result))
         {
-            _worker.Send(new RenameProfileCommand(SelectedProfile.Name, result));
+            _worker.Send(new RenameProfileCommand(SelectedProfile.Name, result, SelectedProfile.ServerTag));
         }
     }
 
@@ -594,7 +610,7 @@ public partial class ProfilesViewModel : ObservableObject
 
         if (confirmed)
         {
-            _worker.Send(new DeleteProfileCommand(SelectedProfile.Name));
+            _worker.Send(new DeleteProfileCommand(SelectedProfile.Name, SelectedProfile.ServerTag));
         }
     }
 

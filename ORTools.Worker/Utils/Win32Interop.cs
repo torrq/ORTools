@@ -73,6 +73,26 @@ internal static class Win32Interop
         return SendInput(1, new[] { input }, Marshal.SizeOf(typeof(INPUT))) == 1;
     }
 
+    public static bool SendAtomicMouseClick(bool flick, int flickDelta)
+    {
+        if (flick && flickDelta != 0)
+        {
+            var inputs = new INPUT[4];
+            inputs[0] = new INPUT { type = Constants.INPUT_MOUSE, mi = new MOUSEINPUT { dx = -flickDelta, dy = -flickDelta, dwFlags = Constants.MOUSEEVENTF_MOVE | Constants.MOUSEEVENTF_MOVE_NOCOALESCE } };
+            inputs[1] = new INPUT { type = Constants.INPUT_MOUSE, mi = new MOUSEINPUT { dwFlags = Constants.MOUSEEVENTF_LEFTDOWN } };
+            inputs[2] = new INPUT { type = Constants.INPUT_MOUSE, mi = new MOUSEINPUT { dwFlags = Constants.MOUSEEVENTF_LEFTUP } };
+            inputs[3] = new INPUT { type = Constants.INPUT_MOUSE, mi = new MOUSEINPUT { dx = flickDelta, dy = flickDelta, dwFlags = Constants.MOUSEEVENTF_MOVE | Constants.MOUSEEVENTF_MOVE_NOCOALESCE } };
+            return SendInput(4, inputs, Marshal.SizeOf(typeof(INPUT))) == 4;
+        }
+        else
+        {
+            var inputs = new INPUT[2];
+            inputs[0] = new INPUT { type = Constants.INPUT_MOUSE, mi = new MOUSEINPUT { dwFlags = Constants.MOUSEEVENTF_LEFTDOWN } };
+            inputs[1] = new INPUT { type = Constants.INPUT_MOUSE, mi = new MOUSEINPUT { dwFlags = Constants.MOUSEEVENTF_LEFTUP } };
+            return SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT))) == 2;
+        }
+    }
+
     // Messaging
     [DllImport("user32.dll", SetLastError = true)] public static extern bool PostMessage(IntPtr hWnd, int Msg, Keys wParam, int lParam);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool PostMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
