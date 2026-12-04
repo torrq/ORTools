@@ -234,8 +234,11 @@ public static partial class UpdateCheckerService
     }
 
     private static string GetRawAssemblyVersion()
-        => StripVersionPrefix(
-            System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(2) ?? "0.0");
+    {
+        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        if (v == null) return "0.0";
+        return StripVersionPrefix(v.Build > 0 ? v.ToString(3) : v.ToString(2));
+    }
 
     private static string GetCurrentDisplayVersion()
     {

@@ -4,7 +4,15 @@ public static class AppConfig
 {
     // ── General ───────────────────────────────────────────────────────────────
     public static string  Name           = "OSRO Tools";
-    public static string  Version        => $"v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(2)}";
+    public static string  Version
+    {
+        get
+        {
+            var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            if (v == null) return "v0.0";
+            return $"v{(v.Build > 0 ? v.ToString(3) : v.ToString(2))}";
+        }
+    }
     /*
         ConfigVersion history
         ---------------------
@@ -24,8 +32,8 @@ public static class AppConfig
     public static bool IsHighRate => ServerMode == 1;
     public static bool SupportsFishing => IsMidRate;
 
-    public static bool   preRelease    = true;
-    public static string preReleaseTag = "BETA-4";
+    public static bool   preRelease    = false;
+    public static string preReleaseTag = "";
 
     // ── File paths ────────────────────────────────────────────────────────────
     public static string ProfileFolder   = "Profiles\\";

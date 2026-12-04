@@ -64,7 +64,8 @@ public partial class SettingsViewModel : ObservableObject
     {
         get
         {
-            string ver = $"v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(2)}";
+            var v = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
+            string ver = v == null ? "v0.0" : $"v{(v.Build > 0 ? v.ToString(3) : v.ToString(2))}";
             return AppConfig.preRelease && !string.IsNullOrWhiteSpace(AppConfig.preReleaseTag)
                 ? $"{ver} ({AppConfig.preReleaseTag})"
                 : ver;
