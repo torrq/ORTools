@@ -1,0 +1,97 @@
+name: Build & Draft Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.3-BETA-4). Leave empty to read from Directory.Build.props / AppConfig.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag }}"
+          if ([string]::IsNullOrWhiteSpace($tag) -and "${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          }
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            [xml]$props = Get-Content "Directory.Build.props"
+            $ver = $props.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            $appCfg = Get-Content "ORTools.Worker/Utils/AppConfig.cs" -Raw
+            $isPre = $appCfg -match 'preRelease\s*=\s*true'
+            $preTag = if ($appCfg -match 'preReleaseTag\s*=\s*"([^"]+)"') { $Matches[1] } else { "" }
+            $tag = if ($isPre -and $preTag) { "v$ver-$preTag" } else { "v$ver" }
+          }
+
+          $isPrerelease = ($tag -match '(?i)(alpha|beta|rc)') ? "true" : "false"
+          $zipName = "OSROTools_$tag.zip"
+
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Publish single-file Windows Release
+        shell: pwsh
+        run: |
+          dotnet publish ORTools.UI\ORTools.UI.csproj -c Release /p:PublishSingleFile=true /p:SelfContained=false -o publish_out
+
+      - name: Package release zip with README
+        shell: pwsh
+        run: |
+          $stage = "release_stage"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "publish_out\ORTools.exe" -Destination $stage
+          Copy-Item "README.md" -Destination $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath "${{ steps.meta.outputs.zip_name }}" -Force
+
+      - name: Create Draft GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zip = "${{ steps.meta.outputs.zip_name }}"
+          $preFlag = if ("${{ steps.meta.outputs.prerelease }}" -eq "true") { "--prerelease" } else { "" }
+
+          # If a draft/release with this tag already exists, delete and recreate cleanly
+          $exists = $false
+          try {
+            gh release view $tag --repo "${{ github.repository }}" | Out-Null
+            $exists = $true
+          } catch {}
+          if ($exists) {
+            gh release delete $tag --repo "${{ github.repository }}" --yes
+          }
+
+          $argsList = @(
+            "release", "create", $tag, $zip,
+            "--repo", "${{ github.repository }}",
+            "--title", "OSRO Tools $tag",
+            "--draft",
+            "--generate-release-notes",
+            "--target", "${{ github.sha }}"
+          )
+          if ($preFlag) { $argsList += $preFlag }
+
+          & gh @argsList
