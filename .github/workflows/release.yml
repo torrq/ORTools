@@ -45,28 +45,25 @@ jobs:
           }
 
           $isPrerelease = ($tag -match '(?i)(alpha|beta|rc)') ? "true" : "false"
-          $zipHr = "OSROTools_${tag}-HR.zip"
-          $zipMr = "OSROTools_${tag}-MR.zip"
+          $zipName = "OSROTools_${tag}.zip"
 
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "zip_hr=$zipHr" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "zip_mr=$zipMr" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Publish single-file Windows Release
         shell: pwsh
         run: |
           dotnet publish ORTools.UI\ORTools.UI.csproj -c Release /p:PublishSingleFile=true /p:SelfContained=false -o publish_out
 
-      - name: Package release zips (-HR & -MR) with README
+      - name: Package release zip with README
         shell: pwsh
         run: |
           $stage = "release_stage"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "publish_out\ORTools.exe" -Destination $stage
           Copy-Item "README.md" -Destination $stage
-          Compress-Archive -Path "$stage\*" -DestinationPath "${{ steps.meta.outputs.zip_hr }}" -Force
-          Copy-Item "${{ steps.meta.outputs.zip_hr }}" -Destination "${{ steps.meta.outputs.zip_mr }}" -Force
+          Compress-Archive -Path "$stage\*" -DestinationPath "${{ steps.meta.outputs.zip_name }}" -Force
 
       - name: Create Draft GitHub Release
         shell: pwsh
@@ -74,8 +71,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
-          $zipHr = "${{ steps.meta.outputs.zip_hr }}"
-          $zipMr = "${{ steps.meta.outputs.zip_mr }}"
+          $zip = "${{ steps.meta.outputs.zip_name }}"
           $preFlag = if ("${{ steps.meta.outputs.prerelease }}" -eq "true") { "--prerelease" } else { "" }
 
           # If a draft/release with this tag already exists, delete and recreate cleanly
@@ -89,7 +85,7 @@ jobs:
           }
 
           $argsList = @(
-            "release", "create", $tag, $zipHr, $zipMr,
+            "release", "create", $tag, $zip,
             "--repo", "${{ github.repository }}",
             "--title", "OSRO Tools $tag",
             "--draft",
