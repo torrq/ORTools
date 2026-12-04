@@ -89,7 +89,7 @@ jobs:
             "--repo", "${{ github.repository }}",
             "--title", "OSRO Tools $tag",
             "--draft",
-            "--generate-release-notes",
+            "--generate-notes",
             "--target", "${{ github.sha }}"
           )
           if ($preFlag) { $argsList += $preFlag }
