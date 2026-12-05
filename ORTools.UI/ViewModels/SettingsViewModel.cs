@@ -91,6 +91,27 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _showGuildEmblem = true;
     [ObservableProperty] private HoldMultiKeyMode _holdMultiKeyMode = HoldMultiKeyMode.RoundRobinAll;
     [ObservableProperty] private AutopotPriorityMode _autopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst;
+    [ObservableProperty] private SkillSpammerMode _skillSpammerMode = SkillSpammerMode.Default;
+
+    public bool IsSkillSpammerDefault
+    {
+        get => SkillSpammerMode == SkillSpammerMode.Default;
+        set
+        {
+            if (value && SkillSpammerMode != SkillSpammerMode.Default)
+                SkillSpammerMode = SkillSpammerMode.Default;
+        }
+    }
+
+    public bool IsSkillSpammerSpeedBoost
+    {
+        get => SkillSpammerMode == SkillSpammerMode.SpeedBoost;
+        set
+        {
+            if (value && SkillSpammerMode != SkillSpammerMode.SpeedBoost)
+                SkillSpammerMode = SkillSpammerMode.SpeedBoost;
+        }
+    }
 
     public bool IsLowestThresholdPriority
     {
@@ -235,8 +256,11 @@ public partial class SettingsViewModel : ObservableObject
             CustomThemeColor = update.CustomThemeColor;
             HoldMultiKeyMode = update.HoldMultiKeyMode;
             AutopotPriorityMode = update.AutopotPriorityMode;
+            SkillSpammerMode = update.SkillSpammerMode;
             IncludeBetaReleases = update.UpdateChannel == UpdateChannel.Beta;
             SkippedUpdateVersion = update.SkippedUpdateVersion ?? "";
+            OnPropertyChanged(nameof(IsSkillSpammerDefault));
+            OnPropertyChanged(nameof(IsSkillSpammerSpeedBoost));
             OnPropertyChanged(nameof(IsRoundRobinMode));
             OnPropertyChanged(nameof(IsLastPressedMode));
             OnPropertyChanged(nameof(IsLowestThresholdPriority));
@@ -383,6 +407,13 @@ public partial class SettingsViewModel : ObservableObject
         SendGlobalUpdate();
     }
 
+    partial void OnSkillSpammerModeChanged(SkillSpammerMode value)
+    {
+        OnPropertyChanged(nameof(IsSkillSpammerDefault));
+        OnPropertyChanged(nameof(IsSkillSpammerSpeedBoost));
+        SendGlobalUpdate();
+    }
+
     partial void OnStopBuffsCityChanged(bool value) => SendProfileUpdate();
     partial void OnSoundEnabledChanged(bool value) => SendProfileUpdate();
     partial void OnStartAutoOffTimerOnEnableChanged(bool value) => SendProfileUpdate();
@@ -437,7 +468,8 @@ public partial class SettingsViewModel : ObservableObject
             CustomThemeColor: CustomThemeColor,
             HoldMultiKeyMode: HoldMultiKeyMode,
             AutopotPriorityMode: AutopotPriorityMode,
-            ShowGuildEmblem: ShowGuildEmblem
+            ShowGuildEmblem: ShowGuildEmblem,
+            SkillSpammerMode: SkillSpammerMode
         );
         _worker.Send(cmd);
     }

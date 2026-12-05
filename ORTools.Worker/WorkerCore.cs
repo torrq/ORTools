@@ -1433,9 +1433,7 @@ public sealed class WorkerCore : IDisposable
         spammer.MouseFlick = cmd.MouseFlick;
         spammer.NoShift = cmd.NoShift;
         spammer.ToggleMode = cmd.ToggleMode;
-        SkillSpammer.ActiveTestSpamMode = Math.Clamp(cmd.SpamMode, 1, 4);
-        SkillSpammer.ActiveTestClickDelay = Math.Clamp(cmd.ClickDelay, 0, 50);
-        SkillSpammer.ActiveTestClickDelayStyle = Math.Clamp(cmd.ClickDelayStyle, 1, 2);
+        spammer.ClickDelay = Math.Clamp(cmd.ClickDelay, 0, 50);
         
         bool unbindChanged = false;
         if (Enum.TryParse<Keys>(cmd.ToggleModeKey, out var toggleKey))
@@ -1503,6 +1501,7 @@ public sealed class WorkerCore : IDisposable
         config.CustomThemeColor = cmd.CustomThemeColor;
         config.HoldMultiKeyMode = cmd.HoldMultiKeyMode;
         config.AutopotPriorityMode = cmd.AutopotPriorityMode;
+        config.SkillSpammerMode = cmd.SkillSpammerMode;
         ConfigGlobal.SaveConfig();
 
         var p = ProfileSingleton.GetCurrent();
@@ -2140,7 +2139,8 @@ public sealed class WorkerCore : IDisposable
             config.AutopotPriorityMode,
             config.UpdateChannel,
             config.SkippedUpdateVersion,
-            config.ShowGuildEmblem
+            config.ShowGuildEmblem,
+            config.SkillSpammerMode
         );
     }
 
@@ -2181,9 +2181,7 @@ public sealed class WorkerCore : IDisposable
             spammer.NoShift,
             spammer.ToggleMode,
             spammer.ToggleModeKey.ToString(),
-            SkillSpammer.ActiveTestSpamMode,
-            SkillSpammer.ActiveTestClickDelay,
-            SkillSpammer.ActiveTestClickDelayStyle);
+            spammer.ClickDelay);
     }
 
 

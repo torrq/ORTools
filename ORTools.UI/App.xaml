@@ -404,6 +404,10 @@
       <Setter Property="Cursor" Value="Hand" />
     </Style>
 
+    <Style TargetType="{x:Type RadioButton}">
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
     <Style TargetType="{x:Type Slider}">
       <Setter Property="Cursor" Value="Hand" />
     </Style>

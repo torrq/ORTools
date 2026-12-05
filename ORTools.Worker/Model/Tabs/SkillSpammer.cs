@@ -141,23 +141,19 @@ namespace ORTools.Worker
             set => _delay = value;
         }
 
+        private int _clickDelay = AppConfig.SkillSpammerClickDefaultDelay;
+
+        public int ClickDelay
+        {
+            get => _clickDelay < 0 ? AppConfig.SkillSpammerClickDefaultDelay : _clickDelay;
+            set => _clickDelay = value;
+        }
+
         public bool MouseFlick { get; set; } = false;
 
         public bool NoShift { get; set; } = false;
 
         public bool ToggleMode { get; set; } = false;
-
-        /// <summary>
-        /// Ephemeral test-only spam strategy (1..5). Intentionally not persisted to profile JSON; resets to 1 on launch.
-        /// </summary>
-        [JsonIgnore]
-        public static volatile int ActiveTestSpamMode = 1;
-
-        [JsonIgnore]
-        public static volatile int ActiveTestClickDelay = 1;
-
-        [JsonIgnore]
-        public static volatile int ActiveTestClickDelayStyle = 1; // 1 = Hold (Down->Up), 2 = Pre-Click (Key->Click)
 
         public SkillSpammer() { }
 
@@ -541,35 +537,22 @@ namespace ORTools.Worker
 
                         long cycleStart = Stopwatch.GetTimestamp();
 
-                        int spamMode = ActiveTestSpamMode;
-                        int clickDelay = Math.Clamp(ActiveTestClickDelay, 0, 50);
-                        int clickStyle = ActiveTestClickDelayStyle;
+                        SkillSpammerMode spamMode = ConfigGlobal.IsLoaded
+                            ? ConfigGlobal.GetConfig().SkillSpammerMode
+                            : SkillSpammerMode.Default;
+                        int clickDelay = Math.Clamp(this.ClickDelay, 0, 50);
 
-                        if (spamMode is 3 or 4)
-                            ClientInput.SendKeyFastWithScan(hWnd, cfg.Key, sync: spamMode == 4);
-                        else
-                            ClientInput.SendKeyFast(hWnd, cfg.Key);
+                        ClientInput.SendKeyFast(hWnd, cfg.Key);
 
                         if (withClick)
                         {
-                            if (clickStyle == 2 && clickDelay > 0)
-                                Thread.Sleep(clickDelay);
-
-                            int holdMs = clickStyle == 1 ? clickDelay : 0;
-                            switch (spamMode)
+                            if (spamMode == SkillSpammerMode.SpeedBoost)
                             {
-                                case 2:
-                                    ClientInput.SendLeftClickMouseBoost(mouseFlick, holdMs);
-                                    break;
-                                case 3:
-                                    ClientInput.SendLeftClickFastPost(hWnd, mouseFlick, holdMs);
-                                    break;
-                                case 4:
-                                    ClientInput.SendLeftClickSync(hWnd, mouseFlick, holdMs);
-                                    break;
-                                default:
-                                    DoClick(hWnd, mouseFlick, holdMs);
-                                    break;
+                                ClientInput.SendLeftClickSpeedBoost(mouseFlick, clickDelay);
+                            }
+                            else
+                            {
+                                DoClick(hWnd, mouseFlick, clickDelay);
                             }
                         }
 
@@ -578,9 +561,7 @@ namespace ORTools.Worker
                         long cycleTicks = cycleEnd - cycleStart;
                         if (cycleTicks > maxCycleTicks) maxCycleTicks = cycleTicks;
 
-                        double effectiveDelay = spamMode == 3 && this.SpammerDelay <= 0
-                            ? 0.5
-                            : Math.Max(1, this.SpammerDelay);
+                        double effectiveDelay = Math.Max(1, this.SpammerDelay);
                         long currentKeyTs = _keyPressTimestamps.TryGetValue(cfg.Key, out long tsVal) ? tsVal : 0;
 
                         bool keepGoing = WaitInterruptibly(effectiveDelay, ct, () =>
@@ -656,7 +637,10 @@ namespace ORTools.Worker
                     double avgMs = totalMs / casts;
                     double maxMs = maxCycleTicks * 1000.0 / Stopwatch.Frequency;
                     double rate = totalMs > 0 ? casts * 1000.0 / totalMs : 0;
-                    DebugLogger.Debug($"[SkillSpammer] Mode #{ActiveTestSpamMode} (Click {ActiveTestClickDelay}ms Style {(ActiveTestClickDelayStyle == 2 ? "Pre" : "Hold")}): {casts} casts, total {totalMs:F1}ms ({rate:F1}/s), avg {avgMs:F1}ms, maxCycle {maxMs:F1}ms, exit: {exitReason}");
+                    SkillSpammerMode loggedMode = ConfigGlobal.IsLoaded
+                        ? ConfigGlobal.GetConfig().SkillSpammerMode
+                        : SkillSpammerMode.Default;
+                    DebugLogger.Debug($"[SkillSpammer] Mode {loggedMode} (Click {Math.Clamp(this.ClickDelay, 0, 50)}ms): {casts} casts, total {totalMs:F1}ms ({rate:F1}/s), avg {avgMs:F1}ms, maxCycle {maxMs:F1}ms, exit: {exitReason}");
                 }
             }
         }

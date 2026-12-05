@@ -72,9 +72,9 @@ public static class ClientInput
     }
 
     /// <summary>
-    /// Mode #2 (Mouse Boost): Classic 4RTools Speed Boost / legacy OSRO Tools hardware click via mouse_event.
+    /// Mode #2 (Speed Boost): Classic 4RTools Speed Boost hardware click via mouse_event.
     /// </summary>
-    public static void SendLeftClickMouseBoost(bool mouseFlick, int holdMs = 1)
+    public static void SendLeftClickSpeedBoost(bool mouseFlick, int holdMs = 5)
     {
         int d = Constants.MOUSE_DIAGONAL_MOVIMENTATION_PIXELS_AHK;
         if (mouseFlick)

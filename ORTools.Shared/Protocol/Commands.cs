@@ -174,9 +174,7 @@ public sealed record UpdateSkillSpammerSettingsCommand(
     bool NoShift,
     bool ToggleMode,
     string ToggleModeKey,
-    int SpamMode = 1,
-    int ClickDelay = 1,
-    int ClickDelayStyle = 1) : IIpcMessage
+    int ClickDelay = 5) : IIpcMessage
 ;
 
 
@@ -212,7 +210,8 @@ public sealed record UpdateGlobalConfigCommand(
     string CustomThemeColor,
     HoldMultiKeyMode HoldMultiKeyMode = HoldMultiKeyMode.RoundRobinAll,
     AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst,
-    bool ShowGuildEmblem = true) : IIpcMessage
+    bool ShowGuildEmblem = true,
+    SkillSpammerMode SkillSpammerMode = SkillSpammerMode.Default) : IIpcMessage
 ;
 
 public sealed record UpdateCityListCommand(List<string> Cities) : IIpcMessage

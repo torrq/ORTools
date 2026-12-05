@@ -74,7 +74,8 @@ public static class AppConfig
     // ── Default delays (ms) ───────────────────────────────────────────────────
     public static int     AutoPotDefaultDelay         = 50;
     public static int     YggDefaultDelay             = 50;
-    public static int     SkillSpammerDefaultDelay    = 50;
+    public static int     SkillSpammerDefaultDelay    = 5;
+    public static int     SkillSpammerClickDefaultDelay = 5;
     public static int     AutoBuffSkillsDefaultDelay  = 1000;
     public static int     AutoBuffItemsDefaultDelay   = 1000;
     public static int     ATKDEFSpammerDefaultDelay   = 100;

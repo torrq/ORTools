@@ -38,6 +38,11 @@
     <sys:String x:Key="S.SkillSpammer.KeyConfig">Key Config</sys:String>
     <sys:String x:Key="S.SkillSpammer.PressKeyToAssign">Press a key to assign</sys:String>
     <sys:String x:Key="S.SkillSpammer.SpammerDelay">Spammer Delay</sys:String>
+    <sys:String x:Key="S.SkillSpammer.SpammerDelays">Spammer Delays</sys:String>
+    <sys:String x:Key="S.SkillSpammer.SpamLabel">Spam</sys:String>
+    <sys:String x:Key="S.SkillSpammer.ClickLabel">Click</sys:String>
+    <sys:String x:Key="S.SkillSpammer.SpamDelayTip">Delay in ms between each skill cast cycle while spamming.</sys:String>
+    <sys:String x:Key="S.SkillSpammer.ClickDelayTip">Duration in ms the left mouse button is held down per click.</sys:String>
 
     <!-- Debuffs -->
 
@@ -174,6 +179,12 @@
     <sys:String x:Key="S.Settings.GeneralBehavior">General Behavior</sys:String>
     <sys:String x:Key="S.Settings.PauseWhenChatting">Pause when chatting</sys:String>
     <sys:String x:Key="S.Settings.PauseWhenDead">Pause when dead</sys:String>
+    <sys:String x:Key="S.Settings.SkillSpammerMode">Skill Spammer</sys:String>
+    <sys:String x:Key="S.Settings.SkillSpammerModeDesc">Controls how Skill Spammer sends clicks to the game window:</sys:String>
+    <sys:String x:Key="S.Settings.SkillSpammerDefault">Default (PostMessage)</sys:String>
+    <sys:String x:Key="S.Settings.SkillSpammerDefaultDesc">Posts background WM_LBUTTONDOWN/UP messages without moving the hardware cursor.</sys:String>
+    <sys:String x:Key="S.Settings.SkillSpammerSpeedBoost">Speed Boost</sys:String>
+    <sys:String x:Key="S.Settings.SkillSpammerSpeedBoostDesc">Sends a hardware mouse_event click at the cursor for maximum spam speed.</sys:String>
     <sys:String x:Key="S.Settings.MultiKeyMode">Multi-Key Hold Mode</sys:String>
     <sys:String x:Key="S.Settings.MultiKeyDesc">Applies to Skill Spammer &amp; ATK x DEF when holding multiple keys:</sys:String>
     <sys:String x:Key="S.Settings.MultiKeyRoundRobin">Round Robin (All Keys)</sys:String>

@@ -27,3 +27,6 @@ Thumbs.db
 # Publish output
 publish/
 /Config
+
+# Local notes
+notes.md

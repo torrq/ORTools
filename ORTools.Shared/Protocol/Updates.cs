@@ -168,9 +168,7 @@ public sealed record SkillSpammerConfigUpdate(
     bool NoShift,
     bool ToggleMode,
     string ToggleModeKey,
-    int SpamMode = 1,
-    int ClickDelay = 1,
-    int ClickDelayStyle = 1) : IIpcMessage
+    int ClickDelay = 5) : IIpcMessage
 ;
 
 public sealed record GlobalConfigUpdate(
@@ -200,7 +198,8 @@ public sealed record GlobalConfigUpdate(
     AutopotPriorityMode AutopotPriorityMode = AutopotPriorityMode.LowestThresholdFirst,
     UpdateChannel UpdateChannel = UpdateChannel.Stable,
     string SkippedUpdateVersion = "",
-    bool ShowGuildEmblem = true) : IIpcMessage
+    bool ShowGuildEmblem = true,
+    SkillSpammerMode SkillSpammerMode = SkillSpammerMode.Default) : IIpcMessage
 ;
 
 public sealed record SessionStatsUpdate(

@@ -418,6 +418,36 @@
                     <GroupBox Foreground="{DynamicResource AppTextBrush}" Margin="0,0,0,20">
                         <GroupBox.Header>
                             <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE120;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource S.Settings.SkillSpammerMode}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </GroupBox.Header>
+                        <StackPanel Margin="10">
+                            <TextBlock Text="{DynamicResource S.Settings.SkillSpammerModeDesc}" Foreground="{DynamicResource AppSubtleBrush}" FontSize="12" Margin="0,0,0,10"/>
+
+                            <RadioButton GroupName="SkillSpammerModeGroup" IsChecked="{Binding IsSkillSpammerDefault, Mode=TwoWay}" Margin="0,0,0,8">
+                                <RadioButton.Content>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S.Settings.SkillSpammerDefault}" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                                        <TextBlock Text="{DynamicResource S.Settings.SkillSpammerDefaultDesc}" FontSize="12" Foreground="{DynamicResource AppSubtleBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </RadioButton.Content>
+                            </RadioButton>
+
+                            <RadioButton GroupName="SkillSpammerModeGroup" IsChecked="{Binding IsSkillSpammerSpeedBoost, Mode=TwoWay}" Margin="0,0,0,4">
+                                <RadioButton.Content>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource S.Settings.SkillSpammerSpeedBoost}" FontWeight="SemiBold" Foreground="{DynamicResource AppTextBrush}"/>
+                                        <TextBlock Text="{DynamicResource S.Settings.SkillSpammerSpeedBoostDesc}" FontSize="12" Foreground="{DynamicResource AppSubtleBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </RadioButton.Content>
+                            </RadioButton>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Foreground="{DynamicResource AppTextBrush}" Margin="0,0,0,20">
+                        <GroupBox.Header>
+                            <StackPanel Orientation="Horizontal">
                                 <TextBlock FontFamily="pack://application:,,,/Fonts/#lucide" Text="&#xE2B4;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="{DynamicResource S.Settings.MultiKeyMode}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                             </StackPanel>

@@ -38,6 +38,8 @@ public class Config
     public Shared.Protocol.HoldMultiKeyMode HoldMultiKeyMode { get; set; } = Shared.Protocol.HoldMultiKeyMode.RoundRobinAll;
     [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
     public Shared.Protocol.AutopotPriorityMode AutopotPriorityMode { get; set; } = Shared.Protocol.AutopotPriorityMode.LowestThresholdFirst;
+    [Newtonsoft.Json.JsonConverter(typeof(TolerantSkillSpammerModeConverter))]
+    public Shared.Protocol.SkillSpammerMode SkillSpammerMode { get; set; } = Shared.Protocol.SkillSpammerMode.Default;
 
     public bool AutoSwitchProfileByChar { get; set; } = true;
     public bool ProfilesHrCollapsed       { get; set; } = false;
@@ -168,5 +170,38 @@ public static class ConfigGlobal
         {
             Console.WriteLine($"[ConfigGlobal] Save failed: {ex.Message}");
         }
+    }
+}
+
+public class TolerantSkillSpammerModeConverter : Newtonsoft.Json.JsonConverter
+{
+    public override bool CanConvert(Type objectType) =>
+        objectType == typeof(Shared.Protocol.SkillSpammerMode) || objectType == typeof(Shared.Protocol.SkillSpammerMode?);
+
+    public override void WriteJson(Newtonsoft.Json.JsonWriter writer, object? value, Newtonsoft.Json.JsonSerializer serializer)
+    {
+        if (value is Shared.Protocol.SkillSpammerMode mode)
+            writer.WriteValue(mode.ToString());
+        else
+            writer.WriteValue(Shared.Protocol.SkillSpammerMode.Default.ToString());
+    }
+
+    public override object? ReadJson(Newtonsoft.Json.JsonReader reader, Type objectType, object? existingValue, Newtonsoft.Json.JsonSerializer serializer)
+    {
+        if (reader.TokenType == Newtonsoft.Json.JsonToken.String)
+        {
+            var str = reader.Value?.ToString();
+            if (string.Equals(str, "MouseBoost", StringComparison.OrdinalIgnoreCase))
+                return Shared.Protocol.SkillSpammerMode.SpeedBoost;
+            if (!string.IsNullOrWhiteSpace(str) && Enum.TryParse<Shared.Protocol.SkillSpammerMode>(str, ignoreCase: true, out var result))
+                return result;
+        }
+        else if (reader.TokenType == Newtonsoft.Json.JsonToken.Integer && reader.Value != null)
+        {
+            int intVal = Convert.ToInt32(reader.Value);
+            if (Enum.IsDefined(typeof(Shared.Protocol.SkillSpammerMode), intVal))
+                return (Shared.Protocol.SkillSpammerMode)intVal;
+        }
+        return Shared.Protocol.SkillSpammerMode.Default;
     }
 }
